@@ -147,7 +147,7 @@ canvas#c{display:block;width:100%;height:100%;touch-action:none}
       <div class="tiles"><button id="bEv2" class="btn xs" style="background:linear-gradient(#ff8ad0,#b03fe0)"></button><button id="bPass" class="btn xs" style="background:linear-gradient(#ffd84a,#ff8a1f)"></button><button id="bMis" class="btn xs"></button><button id="bAtt" class="btn xs"></button><button id="bRank" class="btn xs" style="background:linear-gradient(#ffcf5c,#e0702a)"></button><button id="bStage2" class="btn xs alt"></button></div>
     </div>
     <div id="pColl" class="pane hide">
-      <div class="tiles"><button id="bDex" class="btn xs"></button><button id="bTre" class="btn xs" style="background:linear-gradient(#ffd84a,#c08a10)"></button><button id="bAq" class="btn xs" style="background:linear-gradient(#5fd8ff,#1f6ad0)"></button><button id="bMap" class="btn xs" style="background:linear-gradient(#e0b070,#8a5a20)"></button><button id="bAch" class="btn xs"></button></div>
+      <div class="tiles"><button id="bDex" class="btn xs"></button><button id="bTre" class="btn xs" style="background:linear-gradient(#ffd84a,#c08a10)"></button><button id="bAq" class="btn xs" style="background:linear-gradient(#5fd8ff,#1f6ad0)"></button><button id="bMap" class="btn xs" style="background:linear-gradient(#e0b070,#8a5a20)"></button><button id="bAch" class="btn xs"></button><button id="bBadge" class="btn xs" style="background:linear-gradient(#ffb3e6,#b03fe0)"></button></div>
     </div>
     <div id="pSet" class="pane hide"><div class="panel" id="setBox" style="max-height:none"></div></div>
   </div>
@@ -162,6 +162,7 @@ canvas#c{display:block;width:100%;height:100%;touch-action:none}
     <div class="stats" id="oStats"></div>
     <div class="stats" id="oXp" style="color:#ffe9a8"></div>
     <div class="wallet st" id="oPearl"></div>
+    <div class="stats hide" id="oGoal" style="color:#bff6ff"></div>
     <div class="row"><button id="revive" class="btn alt" style="min-width:0"></button><button id="adRev" class="btn alt" style="min-width:0;background:linear-gradient(#6fffb0,#1f9a6a)"></button></div>
     <button id="adDbl" class="btn xs" style="background:linear-gradient(#6fffb0,#1f9a6a)"></button>
     <button id="share" class="btn xs alt"></button>
@@ -199,7 +200,7 @@ const SHARE_URL='https://breton5797.github.io/bloopby/'; // official web distrib
 /* studio Supabase (project "norion") — anon key is public by design: RLS + security-definer RPCs guard every write. Never ship a service key. */
 const SB_URL='https://xmezntcsftzqqaghoaoz.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhtZXpudGNzZnR6cXFhZ2hvYW96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4MzA2NjYsImV4cCI6MjEwOTQwNjY2Nn0.QlRMb5TdDxX9RKue0LcE01cwUSv4iLXtWPQELZvOF_8';
-const GAME_SLUG='bloopby',BUILD_VER='1.0.0';
+const GAME_SLUG='bloopby',BUILD_VER='1.1.0';
 
 /* ---------- save ---------- */
 const SAVE_KEY='bloopby_v1';
@@ -211,7 +212,7 @@ if(!Array.isArray(save.owned)||!save.owned.length)save.owned=['puff'];
 save.up=Object.assign({mag:0,fev:0,luck:0,start:0},save.up||{});
 save.st=Object.assign({pearls:0,gates:0,depth:0,boss:0,fever:0,near:0,days:0,skill:0},save.st||{});
 save.stg=save.stg||{};save.iap=save.iap||{};save.ev=Object.assign({shells:0,trails:[],trail:'none',spin:-1,wkn:-1,wm:[],chest:0,pb:0,bs:0,lbc:-1,cbd:-1},save.ev||{});save.xp=save.xp||0;save.cx=save.cx||{};save.ach=save.ach||{};save.dex=save.dex||{};save.att=save.att||{last:0,streak:0};
-save.sp=Object.assign({sn:-1,xp:0,prem:0,cf:[],cp:[]},save.sp||{});save.tut=save.tut||0;save.novib=save.novib||0;save.pets=save.pets||{};save.pet=save.pet||'';save.lowfx=save.lowfx||0;save.tr=save.tr||{};save.map=save.map||[];save.aq=save.aq||{last:Date.now()};save.st.tdep=save.st.tdep||0;
+save.sp=Object.assign({sn:-1,xp:0,prem:0,cf:[],cp:[]},save.sp||{});save.wev=Object.assign({wk:-1,tok:0,got:[]},save.wev||{});if(!Array.isArray(save.wev.got))save.wev.got=[];save.badges=Array.isArray(save.badges)?save.badges:[];save.tut=save.tut||0;save.novib=save.novib||0;save.pets=save.pets||{};save.pet=save.pet||'';save.lowfx=save.lowfx||0;save.tr=save.tr||{};save.map=save.map||[];save.aq=save.aq||{last:Date.now()};save.st.tdep=save.st.tdep||0;
 if(!save.gr){const fresh=!save.ts&&!save.xp&&!save.best;save.gr={};save.owned.forEach(id=>save.gr[id]=fresh?0:2);save.eg=fresh?{puff:{t:0,runs:99}}:{};}save.eg=save.eg||{};
 }
 normalizeSave();
@@ -268,25 +269,25 @@ for(const k in L4)Object.assign(L[k],L4[k]);
 const NST=48,NNORM=24;let curStage=0;const isHard=n=>n>NNORM,isBoss=n=>n>NNORM?(n-NNORM)%6===0:n%8===0,isDanger=n=>n>NNORM?(n-NNORM)%6===3:n%4===0;const BOSSK={8:'orca',16:'zap',24:'levi',30:'siph',36:'isolord',42:'frill',48:'gulp'};
 const L5={
 ko:{ev:'이벤트',today:'오늘의 바다',mods:{gold:['황금 물결','황금 진주 3배 등장'],fever:['피버 데이','피버 게이지 2배'],luck:['진주 풍년','진주 2배 확률 +30%'],skill:['스킬 데이','스킬 충전 2배'],boss:['괴수 습격','괴수가 자주 나오고 보상 2배 (무한 모드)'],mini:['꼬마 데이','하루 종일 꼬마 모드'],rush:['급류 데이','속도 +15%, 점수 1.5배']},
- weekend:'주말 보너스: 획득 진주 2배!',wkendL:'주말 2배',spin:'행운 룰렛',spinFree:'오늘 무료 1회!',spinDone:'내일 다시 돌릴 수 있어요',spinGo:'돌리기!',spinGot:'당첨!',ends:'남은 시간',
+ weekend:'주말 보너스: 획득 진주 2배!',wkendL:'주말 2배',spin:'선물 휠',spinFree:'오늘 무료 1회!',spinDone:'내일 다시 돌릴 수 있어요',spinGo:'돌리기!',spinGot:'받았어요!',ends:'남은 시간',
  themes:{rainbow:['무지개 조개 주간','무지개 꼬리'],star:['별빛 축제 주간','별가루 꼬리'],heart:['하트 바다 주간','하트 꼬리'],fire:['용암 불꽃 주간','불꽃 꼬리']},
  buyTrail:'이번 주 한정 꼬리 효과',pearlPack:'진주 300개',shieldB:'시작 실드 부스터',owned:'보유 중',equip:'장착',wmis:'주간 미션',chest:'4개 모두 완료하면 보물상자 ●200 🐚40',chest2:'주간 보물상자!',trailL:'꼬리 효과',none:'없음',
  rank:'주간 랭킹',rankNo:'이 페이지를 친구에게 공유하고, 로그인한 상태로 열면 주간 랭킹에서 함께 겨룰 수 있어요.',rankRO:'기록을 올리려면 공유 권한이 기여자 이상이어야 해요.',rankEmpty:'아직 이번 주 기록이 없어요. 무한 모드로 첫 기록을 올려 보세요!',rankErr:'랭킹을 불러오지 못했어요. 잠시 후 다시 열어 주세요.',loading:'불러오는 중…',
  rankRw:'지난주 랭킹 보상!',rankTbl:'매주 월요일 0시 초기화\n1위 ●500 · 2~3위 ●300 · 4~10위 ●150 · 참가 ●80',players:'명 참가',comeback:'돌아온 걸 환영해요!',player:'플레이어',me:'나',boostOn:'실드 부스터 사용!',d:'일 ',h:'시간',left:'이번 주 {n}회 남음',mn2:{skill:'스킬 {n}회 사용',star:'스테이지 별 {n}개 획득'}},
 en:{ev:'Events',today:"Today's Sea",mods:{gold:['Golden Tide','Golden pearls x3'],fever:['Fever Day','Fever gauge x2'],luck:['Pearl Harvest','Double-pearl chance +30%'],skill:['Skill Day','Skill charge x2'],boss:['Monster Raid','More monsters, double rewards (Endless)'],mini:['Mini Day','Mini mode all day'],rush:['Rapids Day','Speed +15%, score x1.5']},
- weekend:'Weekend bonus: pearls x2!',wkendL:'Weekend x2',spin:'Lucky Wheel',spinFree:'1 free spin today!',spinDone:'Come back tomorrow',spinGo:'SPIN!',spinGot:'You won!',ends:'Ends in',
+ weekend:'Weekend bonus: pearls x2!',wkendL:'Weekend x2',spin:'Gift Wheel',spinFree:'1 free spin today!',spinDone:'Come back tomorrow',spinGo:'SPIN!',spinGot:'Got it!',ends:'Ends in',
  themes:{rainbow:['Rainbow Shell Week','Rainbow Trail'],star:['Starlight Week','Stardust Trail'],heart:['Heart Sea Week','Heart Trail'],fire:['Lava Flame Week','Flame Trail']},
  buyTrail:'This week only: trail effect',pearlPack:'300 pearls',shieldB:'Starting shield booster',owned:'Owned',equip:'Equip',wmis:'Weekly Missions',chest:'Clear all 4 for a chest ●200 🐚40',chest2:'Weekly chest!',trailL:'Trail Effects',none:'None',
  rank:'Weekly Ranking',rankNo:'Share this page with friends and open it signed in to compete on the weekly ranking.',rankRO:'Posting scores needs Contributor access or higher.',rankEmpty:'No scores this week yet. Post the first one in Endless mode!',rankErr:"Couldn't load the ranking. Try again shortly.",loading:'Loading…',
  rankRw:"Last week's ranking reward!",rankTbl:'Resets every Monday 00:00\n#1 ●500 · #2-3 ●300 · #4-10 ●150 · Joined ●80',players:' players',comeback:'Welcome back!',player:'Player',me:'me',boostOn:'Shield booster!',d:'d ',h:'h',left:'{n} left this week',mn2:{skill:'Use skills {n} times',star:'Earn {n} stage stars'}},
 ja:{ev:'イベント',today:'今日の海',mods:{gold:['黄金の波','黄金真珠3倍'],fever:['フィーバーデー','フィーバーゲージ2倍'],luck:['真珠豊作','真珠2倍確率+30%'],skill:['スキルデー','スキルチャージ2倍'],boss:['怪獣襲来','怪獣が多く報酬2倍(エンドレス)'],mini:['ミニデー','一日中ミニモード'],rush:['急流デー','速度+15%、スコア1.5倍']},
- weekend:'週末ボーナス:真珠2倍!',wkendL:'週末2倍',spin:'ラッキールーレット',spinFree:'今日の無料1回!',spinDone:'また明日回せます',spinGo:'回す!',spinGot:'当たり!',ends:'残り',
+ weekend:'週末ボーナス:真珠2倍!',wkendL:'週末2倍',spin:'ギフトホイール',spinFree:'今日の無料1回!',spinDone:'また明日回せます',spinGo:'回す!',spinGot:'ゲット!',ends:'残り',
  themes:{rainbow:['虹色の貝ウィーク','虹のしっぽ'],star:['星まつりウィーク','星くずのしっぽ'],heart:['ハートの海ウィーク','ハートのしっぽ'],fire:['溶岩の炎ウィーク','炎のしっぽ']},
  buyTrail:'今週限定しっぽエフェクト',pearlPack:'真珠300個',shieldB:'スタートシールドブースター',owned:'所持中',equip:'装備',wmis:'ウィークリーミッション',chest:'4つ全部クリアで宝箱 ●200 🐚40',chest2:'週間宝箱!',trailL:'しっぽエフェクト',none:'なし',
  rank:'週間ランキング',rankNo:'このページを友だちに共有し、ログインした状態で開くと週間ランキングで競えます。',rankRO:'記録の登録にはコントリビューター以上の権限が必要です。',rankEmpty:'今週の記録はまだありません。エンドレスで最初の記録を!',rankErr:'ランキングを読み込めませんでした。少ししてから開き直してください。',loading:'読み込み中…',
  rankRw:'先週のランキング報酬!',rankTbl:'毎週月曜0時リセット\n1位 ●500 · 2~3位 ●300 · 4~10位 ●150 · 参加 ●80',players:'人参加',comeback:'おかえりなさい!',player:'プレイヤー',me:'自分',boostOn:'シールドブースター!',d:'日 ',h:'時間',left:'今週あと{n}回',mn2:{skill:'スキルを{n}回使う',star:'ステージの星を{n}個獲得'}},
 zh:{ev:'活动',today:'今日之海',mods:{gold:['黄金浪潮','黄金珍珠3倍'],fever:['狂热日','狂热槽2倍'],luck:['珍珠丰收','双倍珍珠概率+30%'],skill:['技能日','技能充能2倍'],boss:['巨兽来袭','巨兽更多,奖励2倍(无尽)'],mini:['迷你日','全天迷你模式'],rush:['急流日','速度+15%,分数1.5倍']},
- weekend:'周末奖励:珍珠2倍!',wkendL:'周末2倍',spin:'幸运转盘',spinFree:'今日免费1次!',spinDone:'明天再来转',spinGo:'转!',spinGot:'中奖!',ends:'剩余',
+ weekend:'周末奖励:珍珠2倍!',wkendL:'周末2倍',spin:'礼物转轮',spinFree:'今日免费1次!',spinDone:'明天再来转',spinGo:'转!',spinGot:'获得!',ends:'剩余',
  themes:{rainbow:['彩虹贝壳周','彩虹尾迹'],star:['星光节周','星尘尾迹'],heart:['爱心海洋周','爱心尾迹'],fire:['熔岩火焰周','火焰尾迹']},
  buyTrail:'本周限定尾迹特效',pearlPack:'300颗珍珠',shieldB:'开局护盾加成',owned:'已拥有',equip:'装备',wmis:'每周任务',chest:'完成全部4个可得宝箱 ●200 🐚40',chest2:'每周宝箱!',trailL:'尾迹特效',none:'无',
  rank:'每周排行',rankNo:'把此页面分享给好友,并在登录状态下打开,即可在每周排行中一较高下。',rankRO:'上传记录需要贡献者及以上权限。',rankEmpty:'本周还没有记录。用无尽模式刷新第一条记录吧!',rankErr:'无法加载排行,请稍后再打开。',loading:'加载中…',
@@ -294,13 +295,13 @@ zh:{ev:'活动',today:'今日之海',mods:{gold:['黄金浪潮','黄金珍珠3�
 };
 for(const k in L5)Object.assign(L[k],L5[k]);
 const L6={
-ko:{pass:'시즌 패스',season:'시즌',passOnly:'시즌 패스 30단계 한정',premium:'프리미엄 패스',unlock:'프리미엄 해제',claimAll:'모두 받기',free:'무료',sp:'시즌 XP',days:'일 남음',trn:{aurora:'오로라 꼬리',gold:'황금 꼬리',bubbles:'방울 꼬리',galaxy:'은하수 꼬리'},passNote:'플레이·미션으로 시즌 XP를 모아 30단계 보상을 받으세요. 4주마다 새 시즌.',
+ko:{pass:'시즌 패스',season:'시즌',passOnly:'시즌 패스 30단계 한정',premium:'프리미엄 패스',unlock:'프리미엄 해제',claimAll:'모두 받기',free:'무료',sp:'시즌 XP',days:'일 남음',trn:{aurora:'오로라 꼬리',gold:'황금 꼬리',bubbles:'방울 꼬리',galaxy:'은하수 꼬리',coral:'산호 꼬리',jelly:'해파리 빛 꼬리',glacier:'빙하 꼬리',plankton:'플랑크톤 반딧불',spray:'진주 물보라',lantern:'심해 등불'},passNote:'플레이·미션으로 시즌 XP를 모아 30단계 보상을 받으세요. 4주마다 새 시즌.',
  tut:['화면을 꾹 누르고 있으면 가라앉아요','손을 떼면 다시 떠올라요','진주를 5개 모아 보세요','스킬 버튼을 눌러 보세요!','좋아요! 바다생물을 피해 깊이 내려가세요'],share:'기록 공유',copied:'복사됨!',copyFail:'복사 실패',shareTxt:'BLOOPBY 심해 대탈출에서 {s}점! 나를 이겨 봐 🐡',cloud:'다른 기기의 저장 데이터를 불러왔어요.',vibOn:'진동 켜짐',vibOff:'진동 꺼짐'},
-en:{pass:'Season Pass',season:'Season',passOnly:'Season Pass tier 30 only',premium:'Premium Pass',unlock:'Unlock Premium',claimAll:'Claim all',free:'Free',sp:'Season XP',days:'d left',trn:{aurora:'Aurora Trail',gold:'Golden Trail',bubbles:'Bubble Trail',galaxy:'Galaxy Trail'},passNote:'Earn Season XP from runs and missions to unlock 30 tiers. New season every 4 weeks.',
+en:{pass:'Season Pass',season:'Season',passOnly:'Season Pass tier 30 only',premium:'Premium Pass',unlock:'Unlock Premium',claimAll:'Claim all',free:'Free',sp:'Season XP',days:'d left',trn:{aurora:'Aurora Trail',gold:'Golden Trail',bubbles:'Bubble Trail',galaxy:'Galaxy Trail',coral:'Coral Trail',jelly:'Jelly Glow',glacier:'Glacier Trail',plankton:'Plankton Sparks',spray:'Pearl Spray',lantern:'Deep Lantern'},passNote:'Earn Season XP from runs and missions to unlock 30 tiers. New season every 4 weeks.',
  tut:['Hold the screen to sink','Let go to float back up','Collect 5 pearls','Tap the skill button!','Nice! Dodge the sea creatures and dive deep'],share:'Share score',copied:'Copied!',copyFail:'Copy failed',shareTxt:'I scored {s} in BLOOPBY: Escape the Deep! Can you beat me? 🐡',cloud:'Loaded your save from another device.',vibOn:'Vibration on',vibOff:'Vibration off'},
-ja:{pass:'シーズンパス',season:'シーズン',passOnly:'シーズンパス30段階限定',premium:'プレミアムパス',unlock:'プレミアム解放',claimAll:'すべて受け取る',free:'無料',sp:'シーズンXP',days:'日残り',trn:{aurora:'オーロラのしっぽ',gold:'黄金のしっぽ',bubbles:'あわのしっぽ',galaxy:'銀河のしっぽ'},passNote:'プレイとミッションでシーズンXPを集めて30段階の報酬を。4週間ごとに新シーズン。',
+ja:{pass:'シーズンパス',season:'シーズン',passOnly:'シーズンパス30段階限定',premium:'プレミアムパス',unlock:'プレミアム解放',claimAll:'すべて受け取る',free:'無料',sp:'シーズンXP',days:'日残り',trn:{aurora:'オーロラのしっぽ',gold:'黄金のしっぽ',bubbles:'あわのしっぽ',galaxy:'銀河のしっぽ',coral:'サンゴのしっぽ',jelly:'クラゲの光',glacier:'氷河のしっぽ',plankton:'プランクトンのホタル',spray:'真珠のしぶき',lantern:'深海のランタン'},passNote:'プレイとミッションでシーズンXPを集めて30段階の報酬を。4週間ごとに新シーズン。',
  tut:['画面を長押しすると沈みます','指を離すと浮かびます','真珠を5個集めよう','スキルボタンを押してみよう!','いいね!海の生き物をよけて深く潜ろう'],share:'記録をシェア',copied:'コピーしました!',copyFail:'コピー失敗',shareTxt:'BLOOPBY 深海大脱出で{s}点!勝てるかな?🐡',cloud:'別の端末のセーブデータを読み込みました。',vibOn:'振動オン',vibOff:'振動オフ'},
-zh:{pass:'赛季通行证',season:'赛季',passOnly:'赛季通行证第30级限定',premium:'高级通行证',unlock:'解锁高级',claimAll:'全部领取',free:'免费',sp:'赛季经验',days:'天后结束',trn:{aurora:'极光尾迹',gold:'黄金尾迹',bubbles:'泡泡尾迹',galaxy:'银河尾迹'},passNote:'通过游玩和任务获得赛季经验,解锁30级奖励。每4周开启新赛季。',
+zh:{pass:'赛季通行证',season:'赛季',passOnly:'赛季通行证第30级限定',premium:'高级通行证',unlock:'解锁高级',claimAll:'全部领取',free:'免费',sp:'赛季经验',days:'天后结束',trn:{aurora:'极光尾迹',gold:'黄金尾迹',bubbles:'泡泡尾迹',galaxy:'银河尾迹',coral:'珊瑚尾迹',jelly:'水母微光',glacier:'冰川尾迹',plankton:'浮游萤光',spray:'珍珠水花',lantern:'深海灯笼'},passNote:'通过游玩和任务获得赛季经验,解锁30级奖励。每4周开启新赛季。',
  tut:['按住屏幕下沉','松开手指上浮','收集5颗珍珠','点一下技能按钮!','很好!躲开海洋生物,潜得更深吧'],share:'分享记录',copied:'已复制!',copyFail:'复制失败',shareTxt:'我在BLOOPBY深海大逃亡拿到{s}分!来挑战我吧🐡',cloud:'已载入其他设备的存档。',vibOn:'振动开',vibOff:'振动关'}
 };
 for(const k in L6)Object.assign(L[k],L6[k]);
@@ -314,13 +315,16 @@ const SPN=30,SPX=100,PASS_COST=1200;
 function seasonNo(){return Math.floor(weekNo()/4);}
 function ensureSeason(){const n=seasonNo();if(save.sp.sn!==n){save.sp={sn:n,xp:0,prem:0,cf:[],cp:[]};persist();}}
 function seasonLeft(){return (seasonNo()+1)*28-(dayNum()+3)+0;}
-function spFree(i){return i%5===0?['s',20]:i%3===0?['b',1]:['p',40+i*5];}
-function spPrem(i){return i===30?['c','whale']:i===20?['t','gold']:i===10?['t','aurora']:i%5===0?['p',300]:i%2?['s',10]:['p',100];}
+/* season rewards rotate from SEASON_BASE: free tier 15 + premium tier 25 get this season's trail; 3 sets so each returns every 3 seasons */
+const SEASON_BASE=743,SEASON_TRAILS=[['coral','jelly'],['glacier','plankton'],['spray','lantern']],DUP_TRAIL_SHELLS=60,DUP_CHAR_PEARLS=1500;
+function seasonSet(sn){return sn<SEASON_BASE?null:SEASON_TRAILS[(sn-SEASON_BASE)%SEASON_TRAILS.length];}
+function spFree(i){const st=seasonSet(seasonNo());if(st&&i===15)return ['t',st[0]];return i%5===0?['s',20]:i%3===0?['b',1]:['p',40+i*5];}
+function spPrem(i){const st=seasonSet(seasonNo());if(st&&i===25)return ['t',st[1]];return i===30?['c','whale']:i===20?['t','gold']:i===10?['t','aurora']:i%5===0?['p',300]:i%2?['s',10]:['p',100];}
 function spLbl(r){return r[0]==='p'?'● '+r[1]:r[0]==='s'?'🐚 '+r[1]:r[0]==='b'?'🛡 x'+r[1]:r[0]==='t'?'✨ '+trName(r[1]):'🐳 '+T('c')[r[1]][0];}
-function spGrant(r){if(r[0]==='p')save.pearls+=r[1];else if(r[0]==='s')save.ev.shells+=r[1];else if(r[0]==='b')save.ev.bs+=r[1];else if(r[0]==='t'){if(save.ev.trails.indexOf(r[1])<0)save.ev.trails.push(r[1]);}else if(save.owned.indexOf(r[1])<0)giveChar(r[1]);}
+function spGrant(r){if(r[0]==='p')save.pearls+=r[1];else if(r[0]==='s')save.ev.shells+=r[1];else if(r[0]==='b')save.ev.bs+=r[1];else if(r[0]==='t'){if(save.ev.trails.indexOf(r[1])<0)save.ev.trails.push(r[1]);else save.ev.shells+=DUP_TRAIL_SHELLS;}else if(save.owned.indexOf(r[1])<0)giveChar(r[1]);else save.pearls+=DUP_CHAR_PEARLS;}
 const spTier=()=>Math.min(SPN,Math.floor(save.sp.xp/SPX));
 function spClaimable(){const t=spTier();let n=0;for(let i=1;i<=t;i++){if(save.sp.cf.indexOf(i)<0)n++;if(save.sp.prem&&save.sp.cp.indexOf(i)<0)n++;}return n;}
-function spClaim(i){if(i>spTier())return 0;let n=0;if(save.sp.cf.indexOf(i)<0){save.sp.cf.push(i);spGrant(spFree(i));n++;}if(save.sp.prem&&save.sp.cp.indexOf(i)<0){save.sp.cp.push(i);spGrant(spPrem(i));n++;}return n;}
+function spClaim(i){if(i>spTier())return 0;let n=0;if(save.sp.cf.indexOf(i)<0){save.sp.cf.push(i);spGrant(spFree(i));n++;track('pass_claim',{tier:i,prem:0});}if(save.sp.prem&&save.sp.cp.indexOf(i)<0){save.sp.cp.push(i);spGrant(spPrem(i));n++;track('pass_claim',{tier:i,prem:1});}return n;}
 function addSP(n){ensureSeason();save.sp.xp+=n;}
 /* ----- cloud save (per-viewer private doc) ----- */
 let cloudOk=false,cloudBusy=false,cloudDirty=false;
@@ -411,7 +415,30 @@ const mText=k=>(T('mn')[k]||T('mn2')[k]);
 const DMOD=['gold','fever','luck','skill','boss','mini','rush'],WTH=['rainbow','star','heart','fire'];
 function weekNo(){return Math.floor((dayNum()+3)/7);}
 function todayMod(){return DMOD[((dayNum()%7)+7)%7];}
-function wTheme(){return WTH[((weekNo()%4)+4)%4];}
+function themeOf(wk){return WTH[((wk%4)+4)%4];}
+function wTheme(){return themeOf(weekNo());}
+/* weekly event: theme tokens from runs/missions, 8 free tiers, final tier = week badge (+ theme trail). No paid path, no randomness. */
+const WEV_TOK_EVERY=8,WEV_ICON={rainbow:'🌈',star:'⭐',heart:'❤️',fire:'🔥'},WEV_COL={rainbow:'#7df9ff',star:'#ffe45c',heart:'#ff8ad0',fire:'#ff7a45'};
+const WEV_TIERS=[[20,['p',100]],[50,['s',15]],[90,['b',1]],[140,['p',250]],[200,['s',30]],[270,['b',2]],[350,['p',500]],[440,['badge']]],WEV_OVER=20,WEV_TOK_MISSION=10;
+function wevGrant(r,wk){if(r[0]==='badge'){const id=wk+':'+themeOf(wk);if(save.badges.indexOf(id)<0)save.badges.push(id);spGrant(['t',themeOf(wk)]);}else spGrant(r);}
+function wevEnsure(){const wk=weekNo(),w=save.wev;if(w.wk<0){save.wev={wk,tok:0,got:[]};persist();return;}if(wk<=w.wk)return; // clock moved back: keep the current week
+ WEV_TIERS.forEach((t,i)=>{if(w.tok>=t[0]&&w.got.indexOf(i)<0)wevGrant(t[1],w.wk);}); // reached but unclaimed tiers are never lost
+ save.wev={wk,tok:0,got:[]};persist();}
+function wevAdd(n,src){n=Math.max(0,Math.floor(n||0));if(!n)return 0;wevEnsure();const w=save.wev,cap=WEV_TIERS[WEV_TIERS.length-1][0],before=Math.max(0,w.tok-cap);w.tok+=n;
+ const conv=Math.floor(Math.max(0,w.tok-cap)/WEV_OVER)-Math.floor(before/WEV_OVER);if(conv>0)save.ev.shells+=conv*5;persist();track('wev_token',{n,src:src||''});return n;}
+function wevClaim(i){wevEnsure();const w=save.wev,t=WEV_TIERS[i];if(!t||w.tok<t[0]||w.got.indexOf(i)>=0)return false;w.got.push(i);wevGrant(t[1],w.wk);persist();track('wev_claim',{tier:i});return true;}
+function wevPayRun(){const n=G&&G.runTok||0;if(G)G.runTok=0;return wevAdd(n,'run');} // like runPearls: paid at game over, zeroed, so continues never double-pay
+function wevHasClaim(){const w=save.wev;return WEV_TIERS.some((t,i)=>w.tok>=t[0]&&w.got.indexOf(i)<0);}
+/* game-over "next goal": real progress only (no fake urgency), closest two by completion ratio */
+function nextGoals(run){const c=[],mis=(arr,ic,rw)=>(arr||[]).forEach(m=>{if(!m.done&&m.prog>0)c.push({kind:ic==='📋'?'daily':'weekly',text:ic+' '+mText(m.k).replace('{n}',m.goal)+'  '+m.prog+'/'+m.goal+' → '+rw(m),p:m.prog/m.goal});});
+ mis(save.daily&&save.daily.m,'📋',m=>'●'+m.rw);mis(save.ev.wm,'🗓',()=>'●60 🐚15');
+ {const n=wevNext();if(n){const lo=n.tier?WEV_TIERS[n.tier-1][0]:0,rw=WEV_TIERS[n.tier][1];c.push({kind:'wev',text:WEV_ICON[wTheme()]+' '+T('goalWev').replace('{n}',n.left).replace('{t}',T('wevTok')[wTheme()])+' '+(rw[0]==='badge'?'🏅':spLbl(rw)),p:(save.wev.tok-lo)/(n.need-lo)});}}
+ if(run.mode==='stage'&&run.stage&&run.stars<3)c.push({kind:'star',text:'★ '+T('goalStar').replace('{n}',3-run.stars),p:run.stars/3});
+ if(run.mode==='endless'&&save.best>0&&run.score<save.best&&run.score/save.best>=.8)c.push({kind:'best',text:'🏆 '+T('goalBest').replace('{n}',save.best-run.score),p:run.score/save.best});
+ {const x=save.sp.xp;if(Math.floor(x/SPX)<SPN)c.push({kind:'pass',text:'🎫 '+T('goalPass').replace('{n}',SPX-x%SPX),p:(x%SPX)/SPX});}
+ for(const id in save.eg){const pr=eggProg(id);if(pr<1)c.push({kind:'egg',text:'🥚 '+T('goalEgg').replace('{n}',Math.max(1,HATCH_RUNS-(save.eg[id].runs||0))),p:pr});}
+ return c.filter(g=>g.p>0||g.kind==='star').sort((a,b)=>b.p-a.p).slice(0,2);}
+function wevNext(){const w=save.wev;for(let i=0;i<WEV_TIERS.length;i++)if(w.tok<WEV_TIERS[i][0])return {tier:i,need:WEV_TIERS[i][0],left:WEV_TIERS[i][0]-w.tok};return null;}
 function isWeekend(){const d=new Date().getDay();return d===0||d===6;}
 function remainTxt(){const n=new Date(),ms=(n.getHours()*3600+n.getMinutes()*60+n.getSeconds())*1000,left=(7-(((dayNum()+3)%7)+7)%7)*864e5-ms,d=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5);return (d?d+T('d'):'')+h+T('h');}
 const WPOOL=[['pearl',800],['gate',300],['near',40],['fever',25],['boss',6],['skill',25],['star',6]];
@@ -587,10 +614,10 @@ function mis(k,n){
  if(STK[k])save.st[STK[k]]+=n;
  if(!save.daily)return;
  for(const m of save.daily.m){if(m.k!==k||m.done)continue;m.prog=Math.min(m.goal,m.prog+n);
-  if(m.prog>=m.goal){m.done=true;save.pearls+=m.rw;addSP(30);persist();if(G){pop(W/2,H*.5,T('mdone')+' ●+'+m.rw,'#6fffb0',24);sfx.buy();}}}
+  if(m.prog>=m.goal){m.done=true;save.pearls+=m.rw;addSP(30);track('mission_done',{kind:'daily',id:m.k});wevAdd(WEV_TOK_MISSION,'mission');persist();if(G){pop(W/2,H*.5,T('mdone')+' ●+'+m.rw,'#6fffb0',24);sfx.buy();}}}
  ensureWeekly();
  for(const m of save.ev.wm){if(m.k!==k||m.done)continue;m.prog=Math.min(m.goal,m.prog+n);
-  if(m.prog>=m.goal){m.done=true;save.pearls+=60;save.ev.shells+=15;addSP(60);if(G){pop(W/2,H*.46,T('wmis')+' ✔ ●+60 🐚+15','#ffb3e6',22);sfx.buy();}
+  if(m.prog>=m.goal){m.done=true;save.pearls+=60;save.ev.shells+=15;addSP(60);track('mission_done',{kind:'weekly',id:m.k});if(G){pop(W/2,H*.46,T('wmis')+' ✔ ●+60 🐚+15','#ffb3e6',22);sfx.buy();}
    if(!save.ev.chest&&save.ev.wm.every(x=>x.done)){save.ev.chest=1;save.pearls+=200;save.ev.shells+=40;if(G)pop(W/2,H*.38,T('chest2')+' ●+200 🐚+40','#ffe45c',26);}
    persist();}}
 }
@@ -685,7 +712,7 @@ function newGame(){
  G.boss=null;G.beam=null;
  if(curStage&&isBoss(curStage)){const hp=Math.ceil(6+curStage/4);G.lives++;G.maxLives++;G.boss={hp,max:hp,t:0,y:MID,hit:0,atkT:3.5,glow:0,dead:0,dt:0,kind:BOSSK[curStage],in:0,spT:4,roll:null};G.goal=1e9;G.nextKraken=curStage===8||curStage===30?1e9:isHard(curStage)?12:7;}
  G.tut=(!save.tut&&!curStage)?1:0;G.tutT=0;if(G.tut)G.hold=520;
- G.mod=todayMod();G.wkend=isWeekend();G.runShells=0;G.trT=0;
+ G.mod=todayMod();G.wkend=isWeekend();G.runShells=0;G.trT=0;G.runTok=0;G.wtT=0;
  if(G.mod==='skill')G.skRate*=2;
  G.skLock=grOf(save.sel)<2;G.skPow=grOf(save.sel)===3?1.35:1;if(G.skPow>1)G.skRate*=1.15;
  if(save.pet==='seal')G.skRate*=1+.08*petLv();
@@ -822,6 +849,7 @@ function makeGate(x,prev){
  let type='pearl';
  if(--G.nextPower<=0){type=['shield','magnet','mini'][(Math.random()*3)|0];G.nextPower=rnd(9,15);}
  if(G.boss&&!G.boss.dead&&G.spawned%2===0)type='orb';
+ if(type==='pearl'&&G.wtT>=WEV_TOK_EVERY){type='wtok';G.wtT=0;}
  else if(G.pendSx==='chest'||G.pendSx==='portal'){type=G.pendSx;G.pendSx='';}
  else if(curStage&&!G.boss&&G.spawned>6&&Math.random()<.035)type='chest';
  G.items.push({x:x+g.w/2,y:gy,g,type,taken:false});
@@ -947,6 +975,12 @@ function emitTrail(){
  else if(t==='galaxy')parts.push({x,y,vx:rnd(-90,-40),vy:rnd(-30,30),life:1,d:1.2,r:rnd(2.5,4.2),col:['#b48cff','#7fd4ff','#ffffff','#ff9ee0'][(Math.random()*4)|0],b:0,sh:'✧'});
  else if(t==='aurora')parts.push({x,y,vx:rnd(-80,-50),vy:rnd(-20,20),life:1,d:1.4,r:rnd(3.5,6),col:'hsla('+(140+Math.sin(time*3)*60+60|0)+',100%,65%,.9)',b:0});
  else if(t==='gold')parts.push({x,y,vx:rnd(-90,-40),vy:rnd(-30,30),life:1,d:1.3,r:rnd(2.8,4.2),col:Math.random()<.6?'#ffd21f':'#fff3b0',b:0,sh:'✦'});
+ else if(t==='coral')parts.push({x,y,vx:rnd(-90,-50),vy:rnd(-25,25),life:1,d:1.4,r:rnd(3,5),col:['#ff7a8a','#ffa07a','#ffd0c0'][(Math.random()*3)|0],b:0,sh:'✿'});
+ else if(t==='jelly')parts.push({x,y,vx:rnd(-70,-35),vy:rnd(-40,10),life:1,d:1.6,r:rnd(3,5.5),col:'hsla('+(280+Math.sin(time*4)*40|0)+',100%,75%,.85)',b:1});
+ else if(t==='glacier')parts.push({x,y,vx:rnd(-90,-50),vy:rnd(-20,20),life:1,d:1.3,r:rnd(2.5,4.2),col:Math.random()<.5?'#bff6ff':'#ffffff',b:0,sh:'❄'});
+ else if(t==='plankton')parts.push({x,y,vx:rnd(-80,-40),vy:rnd(-30,30),life:1,d:1.8,r:rnd(1.5,3),col:'hsla('+(160+Math.sin(time*6+y)*30|0)+',100%,70%,.95)',b:0});
+ else if(t==='spray')parts.push({x,y,vx:rnd(-100,-60),vy:rnd(-60,-20),life:1,d:1.1,r:rnd(2,3.5),col:Math.random()<.7?'#fff7e8':'#ffe9a8',b:1});
+ else if(t==='lantern')parts.push({x,y,vx:rnd(-70,-40),vy:rnd(-15,15),life:1,d:1.7,r:rnd(3.5,5.5),col:['#ffd86b','#ffb347','#fff3b0'][(Math.random()*3)|0],b:0,sh:'●'});
  else if(t==='fire')parts.push({x,y,vx:rnd(-110,-60),vy:rnd(-40,0),life:1,d:2,r:rnd(3,6),col:['#ffdd55','#ff9a2a','#ff4a1a'][(Math.random()*3)|0],b:0});
  if(parts.length>260)parts.splice(0,parts.length-260);
 }
@@ -1016,6 +1050,7 @@ function collect(it){
  if(it.type==='orb'){bossHit();return;}
  if(it.type==='chest'){openChest();return;}
  if(it.type==='portal'){startBonus();return;}
+ if(it.type==='wtok'){G.runTok++;sfx.power();const th=wTheme();pop(it.x,it.y-22,WEV_ICON[th]+'+1',WEV_COL[th],20);burst(it.x,it.y,WEV_COL[th],12,220);return;}
  if(it.type==='shell'){G.runShells++;sfx.power();pop(it.x,it.y-22,'🐚+1','#ffb3e6',20);burst(it.x,it.y,'#ffb3e6',12,220);return;}
  if(it.type==='pearl'||it.type==='gold'){
   const gd=it.type==='gold';let n=gd?5:1;if(Math.random()<save.up.luck*.08+CH[save.sel].luck+(G.mod==='luck'?.3:0))n*=2;if(!G.skLock)G.skG=Math.min(100,G.skG+2*G.skRate);
@@ -1049,6 +1084,7 @@ function update(dt){
  G.t+=dt;
  const fev=G.feverT>0,diff=Math.min(1,(G.gates+G.gBase)/80);
  if(!G.started){P.y=H/2+Math.sin(G.t*3)*9;P.vy=0;P.rot=0;fxUpdate(dt,60);return;}
+ G.wtT+=dt;
  const sp=G.speed=(150+diff*85)*(fev?1.7:1)*(G.ev&&G.ev.k==='bonus'?1.2:G.ev&&G.ev.k==='rush'?1.45:G.ev&&G.ev.k==='treasure'?1.15:1)*(G.dashT>0?1.8:1)*(G.slowT>0?.5:1)*(G.mod==='rush'?1.15:1)*(1+.1*G.hl);G.dist+=sp*dt;
  G.smashT=Math.max(0,G.smashT-dt);G.dashT=Math.max(0,G.dashT-dt);G.slowT=Math.max(0,G.slowT-dt);G.bigT=Math.max(0,G.bigT-dt);G.zapT=Math.max(0,G.zapT-dt);
  if(G.smashT<=0&&G.wasSmash){P.inv=Math.max(P.inv,1.2);}G.wasSmash=G.smashT>0;
@@ -1398,6 +1434,7 @@ function drawGate(g){
  if(it.type==='chest'){X.save();X.globalCompositeOperation='lighter';X.fillStyle='rgba(255,210,60,'+(.25+.15*Math.sin(time*8))+')';X.beginPath();X.arc(it.x,it.y+b,30,0,TAU);X.fill();X.restore();if(IMG.chest.ok)X.drawImage(IMG.chest.img,0,0,160,160,it.x-22,it.y+b-22+Math.sin(time*9)*2,44,44);else{X.fillStyle='#a0642a';X.fillRect(it.x-14,it.y+b-10,28,20);}return;}
  if(it.type==='portal'){X.save();X.translate(it.x,it.y+b);X.rotate(time*3);X.globalCompositeOperation='lighter';for(let k=0;k<6;k++){X.strokeStyle='hsla('+((k*60+time*200)%360)+',100%,62%,.85)';X.lineWidth=4;X.beginPath();X.arc(0,0,14+k*3,k,k+4.2);X.stroke();}X.restore();txt('?',it.x,it.y+b+1,16,'#fff','center',3);return;}
  if(it.type==='orb'){X.save();X.globalCompositeOperation='lighter';X.fillStyle='rgba(95,242,255,.3)';X.beginPath();X.arc(it.x,it.y+b,22+Math.sin(time*10)*4,0,TAU);X.fill();X.fillStyle='rgba(190,250,255,.95)';X.beginPath();X.arc(it.x,it.y+b,11,0,TAU);X.fill();X.restore();txt('✦',it.x,it.y+b+1,14,'#fff','center',3);return;}
+ if(it.type==='wtok'){const th=wTheme(),c=WEV_COL[th];X.fillStyle=c+'55';X.beginPath();X.arc(it.x,it.y+b,20+Math.sin(time*8)*3,0,TAU);X.fill();X.fillStyle='#fff';X.beginPath();X.arc(it.x,it.y+b,14,0,TAU);X.fill();X.strokeStyle=c;X.lineWidth=3;X.stroke();X.font='16px '+FONT;X.textAlign='center';X.textBaseline='middle';X.fillText(WEV_ICON[th],it.x,it.y+b+1);return;}
  if(IMG.items.ok){
   if(it.type==='mimic'){const sz=22+(Math.sin(time*30)>.6&&it.x-P.x<220?2:0);X.drawImage(IMG.items.img,0,0,96,96,it.x-sz/2,it.y+b-sz/2,sz,sz);return;}
   const ix={pearl:0,gold:1,shield:2,magnet:3,mini:4,shell:5}[it.type],sz={pearl:22,gold:32,shell:30}[it.type]||38;
@@ -1747,7 +1784,7 @@ function resize(){
 }
 const cardCv={};
 let viewId=null,curTab='pHome';
-function setTab(t){curTab=t;['pHome','pChar','pEvent','pColl','pSet'].forEach(id=>$(id).classList[id===t?'remove':'add']('hide'));document.querySelectorAll('#tabs button').forEach(b=>b.classList[b.dataset.t===t?'add':'remove']('on'));if(t==='pSet')buildSet();$('menu').scrollTop=0;}
+function setTab(t){if(t==='pColl'&&curTab!=='pColl')track('screen',{name:'collection'});curTab=t;['pHome','pChar','pEvent','pColl','pSet'].forEach(id=>$(id).classList[id===t?'remove':'add']('hide'));document.querySelectorAll('#tabs button').forEach(b=>b.classList[b.dataset.t===t?'add':'remove']('on'));if(t==='pSet')buildSet();$('menu').scrollTop=0;}
 function tabDots(){
  const ch=save.owned.some(id=>(grOf(id)===0&&eggProg(id)>=1)||growReady(id));
  const ev=save.ev.spin!==dayNum()||spClaimable()>0||(save.daily&&save.daily.m.some(m=>m.done&&!m.seen));
@@ -1771,23 +1808,23 @@ function buildSet(){
  {const pl=document.createElement('a');pl.className='btn xs gray';pl.href='privacy.html';pl.target='_blank';pl.rel='noopener';pl.style.textDecoration='none';pl.textContent='🔒 '+T('privacy');box.appendChild(pl);}
  {const N=NATIVE();if(N&&N.privacyOptions&&N.privacyOptionsRequired&&N.privacyOptionsRequired()){const ab=document.createElement('button');ab.className='btn xs gray';ab.style.marginTop='8px';ab.textContent='📺 '+T('adPrivacy');ab.addEventListener('click',()=>{ab.disabled=true;N.privacyOptions().then(()=>{ab.disabled=false;},()=>{ab.disabled=false;});});box.appendChild(ab);}}
  if(NET==='sb')box.appendChild(mk('g',T('devId')+': '+ID.p.slice(0,8)));
- box.appendChild(mk('g','BLOOPBY v16'));
+ box.appendChild(mk('g','BLOOPBY v17 ('+BUILD_VER+')'));
 }
 function buildMenu(){
  $('tSub').textContent=T('sub');$('tHow').textContent=T('how');$('play').textContent=T('endless');$('bIap').textContent='💎 '+T('shop')+(!PAY_ON()||save.iap&&save.iap.starter?'':'  ·  🎁 '+T('sku').starter[0]);$('bStage').textContent=T('stage')+' '+Object.keys(save.stg).length+'/'+NST;
- ensureDaily();ensureWeekly();
+ ensureDaily();ensureWeekly();wevEnsure();
  {const gap=save.att.last>0?dayNum()-save.att.last:0;if(gap>=3&&save.ev.cbd!==dayNum()){save.ev.cbd=dayNum();save.pearls+=300;save.ev.shells+=20;persist();pend.push(()=>openGp(T('comeback'),box=>box.appendChild(mk('g','● +300    🐚 +20'))));}}
  const ar=checkAtt();if(ar)pend.push(()=>openAtt(ar));checkAch();
  for(const id of save.owned)if(growReady(id)&&!pendG[id]){pendG[id]=1;pend.push(()=>{pendG[id]=0;if(growReady(id))openGrow(id);});}
  {const md=T('mods')[todayMod()];$('tMod').textContent='🌊 '+T('today')+': '+md[0]+' — '+md[1]+(isWeekend()?'  ·  '+T('wkendL'):'');}
  ensureSeason();{const c=spClaimable();$('bPass').textContent='🎫 '+T('pass')+(c?' ('+c+')':'');$('bPass').className='btn xs'+(c?' dot':'');}
- {const sp=save.ev.spin!==dayNum();$('bEv').textContent='🎉 '+T('ev')+'  ·  '+T('themes')[wTheme()][0]+(sp?'  🎰':'');$('bEv').className='btn'+(sp?' dot':'');}
+ {const sp=save.ev.spin!==dayNum();$('bEv').textContent='🎉 '+T('ev')+'  ·  '+T('themes')[wTheme()][0]+(sp?'  🎁':'');$('bEv').className='btn'+(sp||wevHasClaim()?' dot':'');}
  const lv=lvOf(save.xp),nx=60*lv*lv;
  $('tBest').textContent=T('best')+': '+save.best;$('tWallet').textContent='● '+save.pearls;
  $('tLv').textContent='Lv.'+lv+'  ('+save.xp+' / '+nx+' XP)';
  $('bShop').textContent='▲ '+T('up');$('bEv2').textContent='🎉 '+T('ev');$('bRank').textContent='🏆 '+T('rank');$('bStage2').textContent='🗺 '+T('stage');
  {const ic=['🏠','🐡','🎉','📚','⚙'];document.querySelectorAll('#tabs button').forEach((b,i)=>{b.innerHTML='<b>'+ic[i]+'</b>'+T('tabs')[i]+'<i></i>';b.classList[b.dataset.t===curTab?'add':'remove']('on');});}$('bMis').textContent=T('mis')+' '+save.daily.m.filter(m=>m.done).length+'/3';
- $('bAtt').textContent=T('att');{const st=aqStored();$('bAq').textContent='🐠 '+T('aq')+(st>=20?' ●'+st:'');$('bAq').className='btn xs'+(st>=20?' dot':'');}{const c=MAPM.filter((m,i)=>save.st.tdep>=m[0]&&save.map.indexOf(i)<0).length;$('bMap').textContent='🗺 '+T('map')+(c?' ('+c+')':'');$('bMap').className='btn xs'+(c?' dot':'');}$('bTre').textContent='🏺 '+T('treasure')+' '+trCount()+'/12';$('bPet').textContent='🥚 '+T('pets')+(save.pet?' ·Lv'+petLv():'');$('bAch').textContent=T('ach');$('bDex').textContent=T('dex')+' '+Object.keys(save.dex).length+'/'+DEX.length;
+ $('bAtt').textContent=T('att');{const st=aqStored();$('bAq').textContent='🐠 '+T('aq')+(st>=20?' ●'+st:'');$('bAq').className='btn xs'+(st>=20?' dot':'');}{const c=MAPM.filter((m,i)=>save.st.tdep>=m[0]&&save.map.indexOf(i)<0).length;$('bMap').textContent='🗺 '+T('map')+(c?' ('+c+')':'');$('bMap').className='btn xs'+(c?' dot':'');}$('bTre').textContent='🏺 '+T('treasure')+' '+trCount()+'/12';$('bPet').textContent='🥚 '+T('pets')+(save.pet?' ·Lv'+petLv():'');$('bAch').textContent=T('ach');$('bBadge').textContent='🏅 '+T('badges')+' '+save.badges.length;$('bDex').textContent=T('dex')+' '+Object.keys(save.dex).length+'/'+DEX.length;
  if(!viewId||save.owned.indexOf(viewId)>=0)viewId=save.sel;
  const box=$('chars');box.innerHTML='';
  CHIDS.forEach(id=>{
@@ -1814,6 +1851,12 @@ function buildMenu(){
  runPend();
 }
 function openGp(title,fill){$('tGp').textContent=title;$('gpX').textContent=T('close');const box=$('gpList');box.innerHTML='';box.className='plist';fill(box);show('gp',true);}
+function wkDate(wk){return new Date((wk*7-3)*864e5).toLocaleDateString({ko:'ko-KR',en:'en-US',ja:'ja-JP',zh:'zh-CN'}[lang]||'en-US',{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'});} // Monday of that week
+function openBadges(){trackScreen('badges');openGp('🏅 '+T('badges'),box=>{
+ if(!save.badges.length){box.appendChild(mk('g',T('badgesNone')));return;}
+ save.badges.slice().sort((a,b)=>parseInt(b,10)-parseInt(a,10)).forEach(id=>{const p=id.split(':'),th=p[1],r=mk('prow badgeRow'),g=mk('g',(WEV_ICON[th]||'🏅')+' '+((T('themes')[th]||[th])[0]));const sm=document.createElement('small');sm.textContent=wkDate(+p[0]);g.appendChild(sm);r.appendChild(g);box.appendChild(r);});
+});}
+let lastScr='';function trackScreen(n){const gp=$('gp');if(lastScr===n&&gp&&!gp.classList.contains('hide'))return;lastScr=n;track('screen',{name:n});}
 function mk(cls,txt){const d=document.createElement('div');d.className=cls;if(txt!==undefined)d.textContent=txt;return d;}
 function openAtt(reward){
  openGp(reward?T('attGot')+' ●+'+reward:T('att'),box=>{
@@ -1830,7 +1873,7 @@ let spinning=false;
 let wheelRaf=0,wheelRot=0;
 function openSpin(extra){
  cancelAnimationFrame(wheelRaf);
- openGp('🎰 '+T('spin'),box=>{
+ openGp('🎁 '+T('spin'),box=>{
   const head=mk('g',save.ev.spin!==dayNum()||extra?T('spinFree'):T('spinDone'));head.style.fontSize='17px';box.appendChild(head);
   const cv=document.createElement('canvas');cv.width=640;cv.height=640;cv.style.width='100%';cv.style.maxWidth='340px';cv.style.alignSelf='center';cv.style.touchAction='none';box.appendChild(cv);
   const go=document.createElement('button');go.className='btn big';go.textContent=T('spinGo');go.disabled=save.ev.spin===dayNum()&&!extra;box.appendChild(go);
@@ -1845,8 +1888,8 @@ function openSpin(extra){
   const st={spin:null,win:-1,winT:0,flap:0,lastSeg:null,conf:[],coins:[],t:0};
   const spinGo=()=>{
    if(spinning||(save.ev.spin===dayNum()&&!extra))return;initAudio();spinning=true;go.disabled=true;
-   if(extra)extra=false;else save.ev.spin=dayNum();persist();
-   let tw=SPIN.reduce((a,q)=>a+q[2],0),r=Math.random()*tw,win=0;for(let k=0;k<N;k++){r-=SPIN[k][2];if(r<0){win=k;break;}}
+   const viaAd=!!extra;if(extra)extra=false;else save.ev.spin=dayNum();persist();
+   let tw=SPIN.reduce((a,q)=>a+q[2],0),r=Math.random()*tw,win=0;for(let k=0;k<N;k++){r-=SPIN[k][2];if(r<0){win=k;break;}}track('spin',{prize:SPIN[win][0]+SPIN[win][1],ad:viaAd?1:0});
    const r0=wheelRot,base=(((-win*SEG-r0)%TAU)+TAU)%TAU,jit=(Math.random()-.5)*SEG*.62;
    st.spin={r0,r1:r0+TAU*(5+((Math.random()*2)|0))+base+jit,t:0,dur:4.6,win};st.win=-1;st.conf=[];st.coins=[];head.textContent='…';
    tone(220,.5,'sawtooth',.06,660);
@@ -1925,6 +1968,7 @@ function openSpin(extra){
  });
 }
 function openPass(){
+ trackScreen('pass');
  ensureSeason();const t=spTier(),xp=save.sp.xp;
  openGp('🎫 '+T('pass')+' · '+T('season')+' '+Math.max(1,save.sp.sn-741),box=>{
   box.appendChild(mk('g',T('passNote')+'\n'+seasonLeft()+T('days')));
@@ -1939,8 +1983,9 @@ function openPass(){
    const r=mk('prow');if(k<=t)r.style.background='rgba(40,120,200,.75)';if(k===10||k===20||k===30)r.style.boxShadow='0 0 10px #ffd84a';
    const fc=save.sp.cf.indexOf(k)>=0,pc=save.sp.cp.indexOf(k)>=0;
    r.appendChild(mk('rw',''+k));
-   r.appendChild(mk('g',(fc?'✔ ':k<=t?'🎁 ':'')+spLbl(spFree(k))));
-   r.appendChild(mk('g',(pc?'✔ ':!save.sp.prem?'🔒 ':k<=t?'🎁 ':'')+spLbl(spPrem(k))));
+   const sst=seasonSet(save.sp.sn),stag=w=>{const e=mk('g',w[0]);if(w[1]){const sm=document.createElement('small');sm.textContent='★ '+T('seasonRw');e.appendChild(sm);}return e;};
+   r.appendChild(stag([(fc?'✔ ':k<=t?'🎁 ':'')+spLbl(spFree(k)),sst&&k===15]));
+   r.appendChild(stag([(pc?'✔ ':!save.sp.prem?'🔒 ':k<=t?'🎁 ':'')+spLbl(spPrem(k)),sst&&k===25]));
    if(k<=t&&(!fc||(save.sp.prem&&!pc))){r.style.cursor='pointer';r.addEventListener('click',()=>{if(spClaim(k)){sfx.buy();persist();}openPass();});}
    box.appendChild(r);}
  });
@@ -2070,13 +2115,21 @@ function openPets(msg){
  });
 }
 function openEvents(){
+ trackScreen('events');
  ensureWeekly();const th=wTheme(),md=T('mods')[todayMod()];
  openGp(T('ev'),box=>{
   const sec=t=>box.appendChild(mk('sec',t));
   sec('🌊 '+T('today'));box.appendChild(mk('g',md[0]+' — '+md[1]+(isWeekend()?'\n'+T('weekend'):'')));
-  const sp=save.ev.spin!==dayNum(),rb=document.createElement('button');rb.className='btn xs'+(sp?'':' gray');rb.textContent='🎰 '+T('spin')+' — '+(sp?T('spinFree'):T('spinDone'));
+  const sp=save.ev.spin!==dayNum(),rb=document.createElement('button');rb.className='btn xs'+(sp?'':' gray');rb.textContent='🎁 '+T('spin')+' — '+(sp?T('spinFree'):T('spinDone'));
   rb.addEventListener('click',()=>{if(save.ev.spin!==dayNum())openSpin();});box.appendChild(rb);
   sec('🎉 '+T('themes')[th][0]);box.appendChild(mk('g','🐚 '+save.ev.shells+'    ·    '+T('ends')+' '+remainTxt()));
+  {wevEnsure();const w=save.wev,cap=WEV_TIERS[WEV_TIERS.length-1][0],card=document.createElement('div');card.id='wevCard';
+   card.appendChild(mk('g',WEV_ICON[th]+' '+T('wevTitle')+'  ·  '+T('wevTok')[th]+' '+Math.min(w.tok,cap)+' / '+cap));
+   const bar=mk('bar'),bi=document.createElement('i');bi.style.width=Math.min(100,w.tok/cap*100)+'%';bar.appendChild(bi);card.appendChild(bar);
+   card.appendChild(mk('g',T('wevHow')));
+   WEV_TIERS.forEach((t,i)=>{const r=mk('prow wevTier'),got=w.got.indexOf(i)>=0;r.appendChild(mk('g',WEV_ICON[th]+' '+t[0]+'  ·  '+(t[1][0]==='badge'?'🏅 '+T('wevBadge'):spLbl(t[1]))));
+    const b=document.createElement('button');b.textContent=got?T('wevGot'):T('wevClaim');b.disabled=got||w.tok<t[0];b.addEventListener('click',()=>{if(wevClaim(i)){sfx.buy();openEvents();}});r.appendChild(b);card.appendChild(r);});
+   box.appendChild(card);}
   const row=(label,sub,btn,dis,fn)=>{const r=mk('prow'),g=mk('g',label);if(sub){const sm=document.createElement('small');sm.textContent=sub;g.appendChild(sm);}const b=document.createElement('button');b.textContent=btn;b.disabled=!!dis;b.addEventListener('click',()=>{initAudio();fn();openEvents();});r.appendChild(g);r.appendChild(b);box.appendChild(r);};
   const hasT=save.ev.trails.indexOf(th)>=0;
   row('✨ '+T('themes')[th][1],T('buyTrail'),hasT?(save.ev.trail===th?T('owned'):T('equip')):'🐚 120',!hasT&&save.ev.shells<120,()=>{if(!hasT){if(save.ev.shells<120)return;save.ev.shells-=120;save.ev.trails.push(th);sfx.buy();}save.ev.trail=th;persist();});
@@ -2150,7 +2203,7 @@ const Ads={
   if(!ADS_ON()){res(false);return;}
   if(save.iap&&save.iap.noads){res(true);return;}
   if(Ads.left()<=0){res(false);return;}
-  const done=ok=>{if(ok){save.ads.n++;persist();}res(ok);};
+  const done=ok=>{if(ok){save.ads.n++;persist();}track('ad_show',{place,ok:!!ok});res(ok);};
   const N=NATIVE();if(N&&N.showRewarded){N.showRewarded(place).then(ok=>done(!!ok),()=>done(false));return;}
   const ov=$('adOv');$('adHd').textContent='📺 '+T('adL');$('adTxt').textContent=T('adTest');let n=3;$('adCnt').textContent=n;show('adOv',true);held=false;
   const it=setInterval(()=>{n--;$('adCnt').textContent=n;if(n<=0){clearInterval(it);show('adOv',false);done(true);}},1000);
@@ -2158,12 +2211,14 @@ const Ads={
 };
 function adBtn(btn,place,fn){btn.disabled=true;Ads.show(place).then(ok=>{if(ok){if(save.iap&&save.iap.noads)pop(W/2,H*.5,T('adFree'),'#6fffb0',18);fn();}else{btn.textContent=Ads.left()<=0?T('adCap'):T('adFail');}});}
 function iapBuy(id,after){
+ track('iap_click',{sku:id});
  const N=NATIVE();
  if(N&&N.purchase){N.purchase(id).then(ok=>{if(ok){iapGrant(id);sfx.fever();}after&&after(ok?T('bought'):'');},()=>after&&after(''));return;}
  if(!save.testpay){after&&after(T('storeOnly'));return;}
  after&&after('?'+id);
 }
 function openShop(msg){
+ if(msg===undefined){track('shop_open',{from:state});trackScreen('shop');}
  openGp('💎 '+T('shop'),box=>{
   if(msg&&msg[0]==='?'){const id=msg.slice(1),r=mk('prow');r.appendChild(mk('g',T('testPay')+'\n'+T('sku')[id][0]));const b=document.createElement('button');b.textContent=T('confirm');b.addEventListener('click',()=>{iapGrant(id);sfx.fever();openShop(T('bought'));});r.appendChild(b);box.appendChild(r);}
   else if(msg)box.appendChild(mk('g',msg));
@@ -2186,12 +2241,28 @@ zh:{tabs:['主页','角色','活动','收集','设置'],set:'设置',langL:'语�
 };
 for(const k in L11)Object.assign(L[k],L11[k]);
 const L13={
-ko:{webShop:'유료 상품은 앱에서 구매할 수 있어요',spinHub:'돌려!',jackpot:'잭팟!',zoneL:'구역',comboL:'콤보'},
-en:{webShop:'Paid items are available in the app',spinHub:'SPIN',jackpot:'JACKPOT!',zoneL:'ZONE',comboL:'COMBO'},
-ja:{webShop:'有料アイテムはアプリで購入できます',spinHub:'回す',jackpot:'大当たり!',zoneL:'ゾーン',comboL:'コンボ'},
-zh:{webShop:'付费商品可在App中购买',spinHub:'转!',jackpot:'大奖!',zoneL:'区域',comboL:'连击'}
+ko:{webShop:'유료 상품은 앱에서 구매할 수 있어요',spinHub:'돌려!',jackpot:'특별 선물!',zoneL:'구역',comboL:'콤보'},
+en:{webShop:'Paid items are available in the app',spinHub:'SPIN',jackpot:'SUPER GIFT!',zoneL:'ZONE',comboL:'COMBO'},
+ja:{webShop:'有料アイテムはアプリで購入できます',spinHub:'回す',jackpot:'スペシャルギフト!',zoneL:'ゾーン',comboL:'コンボ'},
+zh:{webShop:'付费商品可在App中购买',spinHub:'转!',jackpot:'超级礼物!',zoneL:'区域',comboL:'连击'}
 };
 for(const k in L13)Object.assign(L[k],L13[k]);
+const LWEV={
+ko:{wevTitle:'이번 주 바다 축제',wevTok:{rainbow:'무지개 조각',star:'별 조각',heart:'하트 조각',fire:'불꽃 조각'},wevBadge:'주간 배지 + 테마 꼬리',wevGot:'받음',wevClaim:'받기',badges:'배지 앨범',badgesNone:'아직 배지가 없어요. 주간 축제 마지막 단계에서 받아요.',wevHow:'판에서 줍고, 일일 미션을 끝내도 받아요.'},
+en:{wevTitle:"This Week's Sea Festival",wevTok:{rainbow:'Rainbow Bits',star:'Star Bits',heart:'Heart Bits',fire:'Flame Bits'},wevBadge:'Weekly badge + theme trail',wevGot:'Claimed',wevClaim:'Claim',badges:'Badge Album',badgesNone:'No badges yet. Earn one at the last tier of the weekly festival.',wevHow:'Pick them up in runs and from daily missions.'},
+ja:{wevTitle:'今週の海まつり',wevTok:{rainbow:'虹のかけら',star:'星のかけら',heart:'ハートのかけら',fire:'炎のかけら'},wevBadge:'週間バッジ+テーマのしっぽ',wevGot:'受取済み',wevClaim:'受け取る',badges:'バッジアルバム',badgesNone:'まだバッジがありません。週間まつりの最終段階でもらえます。',wevHow:'プレイ中に拾えて、デイリーミッションでももらえます。'},
+zh:{wevTitle:'本周海洋节',wevTok:{rainbow:'彩虹碎片',star:'星星碎片',heart:'爱心碎片',fire:'火焰碎片'},wevBadge:'周徽章+主题尾迹',wevGot:'已领取',wevClaim:'领取',badges:'徽章相册',badgesNone:'还没有徽章。完成每周海洋节的最后一阶即可获得。',wevHow:'在游戏中拾取,完成每日任务也能获得。'}
+};
+for(const k in LWEV)Object.assign(L[k],LWEV[k]);
+const LSEA={ko:{seasonRw:'이번 시즌 보상'},en:{seasonRw:'This season'},ja:{seasonRw:'今シーズン'},zh:{seasonRw:'本赛季'}};
+for(const k in LSEA)Object.assign(L[k],LSEA[k]);
+const LGOAL={
+ko:{goalT:'다음 목표',goalWev:'{t} {n}개 더 → 다음 보상',goalStar:'별 {n}개 더: 맞지 않고 진주를 많이',goalBest:'최고 기록까지 {n}점',goalPass:'시즌 패스 다음 단계까지 {n} XP',goalEgg:'알 부화까지 {n}판'},
+en:{goalT:'Next goal',goalWev:'{n} more {t} → next reward',goalStar:'{n} more stars: no hits, lots of pearls',goalBest:'{n} points to your best',goalPass:'{n} XP to the next pass tier',goalEgg:'{n} runs until the egg hatches'},
+ja:{goalT:'次の目標',goalWev:'あと{t}{n}個 → 次の報酬',goalStar:'あと星{n}個:当たらず真珠をたくさん',goalBest:'ベストまであと{n}点',goalPass:'パス次の段階まで{n} XP',goalEgg:'たまごの孵化まであと{n}回'},
+zh:{goalT:'下一个目标',goalWev:'再收集{n}个{t} → 下一个奖励',goalStar:'再得{n}颗星:不受伤并多收集珍珠',goalBest:'距离最佳纪录还差{n}分',goalPass:'距离通行证下一级还差{n} XP',goalEgg:'再玩{n}局蛋就会孵化'}
+};
+for(const k in LGOAL)Object.assign(L[k],LGOAL[k]);
 const LAPP={ // app build only (shown when the native bridge provides restore / ad privacy options)
 ko:{restore:'구매 복원',restored:'구매를 복원했어요',restoreNone:'복원할 구매가 없어요',adPrivacy:'광고 개인정보 설정'},
 en:{restore:'Restore Purchases',restored:'Purchases restored',restoreNone:'No purchases to restore',adPrivacy:'Ad Privacy Settings'},
@@ -2270,7 +2341,7 @@ function startGame(n){
 function showOver(){
  state='over';show('skill',false);pops=[];if(G.tut>=3&&!save.tut)save.tut=1;
  save.pearls+=G.runPearls;const earned=G.runPearls;G.runPearls=0;
- const wb=(G.wkend?earned:0)+(setDone(0)?Math.floor(earned*.05):0);save.pearls+=wb;const dep=Math.floor(G.dist/12);save.st.tdep+=dep;const shG=G.runShells;save.ev.shells+=shG;G.runShells=0;
+ const wb=(G.wkend?earned:0)+(setDone(0)?Math.floor(earned*.05):0);save.pearls+=wb;const dep=Math.floor(G.dist/12);save.st.tdep+=dep;const shG=G.runShells;save.ev.shells+=shG;G.runShells=0;const tkG=wevPayRun();
  if(!curStage)lbSubmit(G.score);
  track('round_end',{mode:curStage?'stage':'endless',stage:curStage,score:G.score,depth:dep,sec:Math.round((Date.now()-runT0)/1000),char:save.sel});if(curStage&&G.cleared)track('stage_clear',{stage:curStage,stars:G.stars});
  const nb=!curStage&&G.score>save.best;if(nb)save.best=G.score;
@@ -2286,7 +2357,8 @@ function showOver(){
  $('oStats').textContent=T('depth')+' '+Math.floor(G.dist/12)+'m ('+T('tdep')+' '+save.st.tdep+'m)   ·   '+T('gatesL')+' '+G.gates+'\n'+T('nearL')+' '+G.nearN+'   ·   '+T('comboL')+' '+G.maxChain;
  show('oNew',nb);$('oNew').textContent=T('newb');
  $('oBest').textContent=T('best')+': '+save.best;
- $('oPearl').textContent=T('got')+' +'+earned+(wb?'  ('+T('wkendL')+' +'+wb+')':'')+(shG?'   🐚+'+shG:'')+'\n(● '+save.pearls+'   🐚 '+save.ev.shells+')';$('oPearl').style.whiteSpace='pre-line';
+ $('oPearl').textContent=T('got')+' +'+earned+(wb?'  ('+T('wkendL')+' +'+wb+')':'')+(shG?'   🐚+'+shG:'')+(tkG?'   '+WEV_ICON[wTheme()]+'+'+tkG:'')+'\n(● '+save.pearls+'   🐚 '+save.ev.shells+')';$('oPearl').style.whiteSpace='pre-line';
+ {const gl=nextGoals({mode:curStage?'stage':'endless',stage:curStage,score:G.score,stars:Math.max(G.cleared?G.stars:0,save.stg[curStage]||0)}),gc=$('oGoal');gc.style.whiteSpace='pre-line';gc.textContent=gl.length?'🎯 '+T('goalT')+'\n'+gl.map(g=>g.text).join('\n'):'';show('oGoal',gl.length>0);G.goalKinds=gl.map(g=>g.kind);if(gl.length)track('goal_card',{kinds:G.goalKinds.join(',')});}
  $('share').textContent='📋 '+T('share');
  $('retry').textContent=G.cleared&&curStage<NST?T('next'):T('retry');
  if(curStage){const me=$('oMedal');show('oMedal',true);me.textContent=T('stageN')+' '+curStage+'   '+(G.cleared?'★'.repeat(G.stars)+'☆'.repeat(3-G.stars):G.gates+' / '+G.goal);me.style.color='#ffe45c';}$('home').textContent=T('home');
@@ -2325,6 +2397,7 @@ $('bPet').addEventListener('click',()=>{initAudio();openPets();});
 $('bAq').addEventListener('click',()=>{initAudio();openAq();});
 $('bMap').addEventListener('click',()=>{initAudio();openMap();});
 $('bTre').addEventListener('click',()=>{initAudio();openTre();});
+$('bBadge').addEventListener('click',()=>{initAudio();openBadges();});
 $('bPass').addEventListener('click',()=>{initAudio();openPass();});
 $('share').addEventListener('click',()=>{const b=$('share'),tx=T('shareTxt').replace('{s}',G?G.score:0)+' '+SHARE_URL;
  try{navigator.clipboard.writeText(tx).then(()=>{b.textContent='✔ '+T('copied');},()=>{b.textContent=T('copyFail');});}catch(e){b.textContent=T('copyFail');}});
@@ -2332,7 +2405,7 @@ $('vibB').addEventListener('click',()=>{save.novib=save.novib?0:1;persist();sync
 window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowDown')release();});
 window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowDown'){e.preventDefault();if(e.repeat)return;if(state==='play')tap();else if(state==='menu')startGame(0);else if(state==='over')retryGo();}if(e.code==='Escape'||e.code==='KeyP')setPause(!paused);});
 $('play').addEventListener('click',startGame);
-const retryGo=()=>startGame(G&&G.cleared&&curStage&&curStage<NST?curStage+1:curStage);
+const retryGo=()=>{track('retry',{from:'over'});startGame(G&&G.cleared&&curStage&&curStage<NST?curStage+1:curStage);};
 $('retry').addEventListener('click',retryGo);
 $('revive').addEventListener('click',()=>revive());
 $('adRev').addEventListener('click',()=>{if(!G||G.revived)return;adBtn($('adRev'),'revive',()=>revive(true));});
@@ -2376,7 +2449,7 @@ $('misX').addEventListener('click',()=>show('mis',false));
 const fontReady=applyFont();resize();setTab('pHome');buildMenu();syncMute();
 initNet();
 fontReady.then(()=>requestAnimationFrame(frame)); // canvas text waits for Pretendard (2.5s timeout fallback)
-window.__t={get wheelRot(){return wheelRot;},anonName,openShop,iapGrant,Ads,openProb,setTab,buildSet,openHatch,openGrow,grOf,eggProg,giveChar,surprise,openChest,startBonus,openMap,openTre,openAq,aqStored,mapClaim,openPets,bossHit,get boss(){return G?G.boss:null;},startEvent,endEvent,get ev(){return G?G.ev:null;},openPass,addSP,tutStep,get tut(){return G?G.tut:0;},openEvents,openSpin,openRank,openStage,get spinning(){return spinning;},get stage(){return curStage;},useSkill,openAtt,openAch,openDex,CHIDS,cy:gateCy,PATS,release,get held(){return held;},save,buildShop,buildMis,get G(){return G;},get P(){return P;},get state(){return state;},startGame,update,render,tap,revive,showOver,goHome,frame};
+window.__t={nextGoals,openBadges,wevAdd,wevClaim,wevEnsure,wevNext,get wheelRot(){return wheelRot;},anonName,openShop,iapGrant,Ads,openProb,setTab,buildSet,openHatch,openGrow,grOf,eggProg,giveChar,surprise,openChest,startBonus,openMap,openTre,openAq,aqStored,mapClaim,openPets,bossHit,get boss(){return G?G.boss:null;},startEvent,endEvent,get ev(){return G?G.ev:null;},openPass,addSP,tutStep,get tut(){return G?G.tut:0;},openEvents,openSpin,openRank,openStage,get spinning(){return spinning;},get stage(){return curStage;},useSkill,openAtt,openAch,openDex,CHIDS,cy:gateCy,PATS,release,get held(){return held;},save,buildShop,buildMis,get G(){return G;},get P(){return P;},get state(){return state;},startGame,update,render,tap,revive,showOver,goHome,frame};
 </script>
 </body>
 </html>
