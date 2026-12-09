@@ -162,6 +162,7 @@ canvas#c{display:block;width:100%;height:100%;touch-action:none}
     <div class="stats" id="oStats"></div>
     <div class="stats" id="oXp" style="color:#ffe9a8"></div>
     <div class="wallet st" id="oPearl"></div>
+    <div class="stats hide" id="oRank" style="color:#ffe45c;flex:none;height:1.4em;line-height:1.4em;overflow:hidden;cursor:pointer"></div>
     <div class="stats hide" id="oGoal" style="color:#bff6ff"></div>
     <div class="row"><button id="revive" class="btn alt" style="min-width:0"></button><button id="adRev" class="btn alt" style="min-width:0;background:linear-gradient(#6fffb0,#1f9a6a)"></button></div>
     <button id="adDbl" class="btn xs" style="background:linear-gradient(#6fffb0,#1f9a6a)"></button>
@@ -200,7 +201,7 @@ const SHARE_URL='https://breton5797.github.io/bloopby/'; // official web distrib
 /* studio Supabase (project "norion") — anon key is public by design: RLS + security-definer RPCs guard every write. Never ship a service key. */
 const SB_URL='https://xmezntcsftzqqaghoaoz.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhtZXpudGNzZnR6cXFhZ2hvYW96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4MzA2NjYsImV4cCI6MjEwOTQwNjY2Nn0.QlRMb5TdDxX9RKue0LcE01cwUSv4iLXtWPQELZvOF_8';
-const GAME_SLUG='bloopby',BUILD_VER='1.1.0';
+const GAME_SLUG='bloopby',BUILD_VER='1.2.0';
 
 /* ---------- save ---------- */
 const SAVE_KEY='bloopby_v1';
@@ -212,7 +213,7 @@ if(!Array.isArray(save.owned)||!save.owned.length)save.owned=['puff'];
 save.up=Object.assign({mag:0,fev:0,luck:0,start:0},save.up||{});
 save.st=Object.assign({pearls:0,gates:0,depth:0,boss:0,fever:0,near:0,days:0,skill:0},save.st||{});
 save.stg=save.stg||{};save.iap=save.iap||{};save.ev=Object.assign({shells:0,trails:[],trail:'none',spin:-1,wkn:-1,wm:[],chest:0,pb:0,bs:0,lbc:-1,cbd:-1},save.ev||{});save.xp=save.xp||0;save.cx=save.cx||{};save.ach=save.ach||{};save.dex=save.dex||{};save.att=save.att||{last:0,streak:0};
-save.sp=Object.assign({sn:-1,xp:0,prem:0,cf:[],cp:[]},save.sp||{});save.wev=Object.assign({wk:-1,tok:0,got:[]},save.wev||{});if(!Array.isArray(save.wev.got))save.wev.got=[];save.badges=Array.isArray(save.badges)?save.badges:[];save.tut=save.tut||0;save.novib=save.novib||0;save.pets=save.pets||{};save.pet=save.pet||'';save.lowfx=save.lowfx||0;save.tr=save.tr||{};save.map=save.map||[];save.aq=save.aq||{last:Date.now()};save.st.tdep=save.st.tdep||0;
+save.sp=Object.assign({sn:-1,xp:0,prem:0,cf:[],cp:[]},save.sp||{});save.wev=Object.assign({wk:-1,tok:0,got:[]},save.wev||{});if(!Array.isArray(save.wev.got))save.wev.got=[];save.badges=Array.isArray(save.badges)?save.badges:[];{const k=save.nick,ok=v=>Number.isInteger(v)&&v>=0&&v<24;if(!(k&&ok(k.a)&&ok(k.n)))delete save.nick;}save.tut=save.tut||0;save.novib=save.novib||0;save.pets=save.pets||{};save.pet=save.pet||'';save.lowfx=save.lowfx||0;save.tr=save.tr||{};save.map=save.map||[];save.aq=save.aq||{last:Date.now()};save.st.tdep=save.st.tdep||0;
 if(!save.gr){const fresh=!save.ts&&!save.xp&&!save.best;save.gr={};save.owned.forEach(id=>save.gr[id]=fresh?0:2);save.eg=fresh?{puff:{t:0,runs:99}}:{};}save.eg=save.eg||{};
 }
 normalizeSave();
@@ -462,7 +463,7 @@ async function initNet(){
  claimLastWeek();cloudLoad();
 }
 function lbSubmit(score){
- if(NET==='sb'){if(score>0)sbRpc('submit_score',{p_game:GAME_SLUG,p_board:'W'+weekNo(),p_player:ID.p,p_token:ID.t,p_nickname:anonTag(ID.p)+':'+save.sel,p_score:Math.floor(score)}).catch(()=>{});return;}
+ if(NET==='sb'){if(score<=0)return Promise.resolve();const nk=myNick();return Promise.all(['W'+weekNo(),'ALL'].map(bd=>sbRpc('submit_score',{p_game:GAME_SLUG,p_board:bd,p_player:ID.p,p_token:ID.t,p_nickname:nk,p_score:Math.floor(score)}).catch(()=>{})));}
  if(!DB||!lbOk||!UID||score<=0)return;const wk='W'+weekNo();
  lbQ=lbQ.then(async()=>{
   if(myRow&&myRow.wk===wk&&score<=(myRow.s||0))return;
@@ -543,7 +544,53 @@ async function sbCloudLoad(){
 }
 /* weekly ranking via submit_score / top_scores; nickname stored locale-neutral as "#1234:charId" */
 function anonTag(id){let h=2166136261;for(const ch of String(id||''))h=Math.imul(h^ch.codePointAt(0),16777619);return '#'+String((h>>>0)%10000).padStart(4,'0');}
-function nickParts(n){const m=/^(#\d{1,4})(?::([a-z]{1,8}))?$/.exec(String(n||''));return m?{tag:m[1],c:CHIDS.indexOf(m[2])>=0?m[2]:''}:{tag:'#----',c:''};}
+/* word-combo nickname "z<a><n><ci>": fits old clients' /^(#\d{1,4})(?::([a-z]{1,8}))?$/ (they show "player #1234"); a,n in 0..23 -> 'a'..'x', ci base-26 in two letters */
+const NICK_W=24;
+function nickCode(a,n,ci){const L26=i=>String.fromCharCode(97+i);return 'z'+L26(a)+L26(n)+L26(Math.floor(ci/26))+L26(ci%26);}
+function nickParts(n){const m=/^(#\d{1,4})(?::([a-z]{1,8}))?$/.exec(String(n||''));if(!m)return {tag:'#----',c:'',a:-1,n:-1};
+ const z=/^z([a-x])([a-x])([a-z])([a-z])$/.exec(m[2]||'');
+ if(z){const ci=(z[3].charCodeAt(0)-97)*26+(z[4].charCodeAt(0)-97);if(ci<CHIDS.length)return {tag:m[1],c:CHIDS[ci],a:z[1].charCodeAt(0)-97,n:z[2].charCodeAt(0)-97};return {tag:m[1],c:'',a:-1,n:-1};}
+ return {tag:m[1],c:CHIDS.indexOf(m[2])>=0?m[2]:'',a:-1,n:-1};}
+function nickState(){if(!save.nick){let h=2166136261;for(const ch of String(ID.p||''))h=Math.imul(h^ch.codePointAt(0),16777619);h=h>>>0;save.nick={a:h%NICK_W,n:Math.floor(h/NICK_W)%NICK_W};}return save.nick;}
+function myNick(){const k=nickState();return anonTag(ID.p)+':'+nickCode(k.a,k.n,Math.max(0,CHIDS.indexOf(save.sel)));}
+function setNick(a,n){save.nick={a,n};persist();track('nick_change',{});
+ if(NET==='sb')sbRpc('set_nickname',{p_game:GAME_SLUG,p_player:ID.p,p_token:ID.t,p_nickname:myNick()}).catch(()=>{});}
+function openNick(backTab){
+ const k=nickState();let a=k.a,n=k.n;
+ openGp('🏷 '+T('nickT'),box=>{
+  const pv=mk('g','');pv.style.fontSize='18px';pv.style.textAlign='center';box.appendChild(pv);
+  const grids=[];
+  const grid=(words,get,set)=>{const g=document.createElement('div');g.style.cssText='display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0';
+   words.forEach((w,i)=>{const b=document.createElement('button');b.className='btn xs nickOpt';b.style.cssText='min-width:0;padding:4px 8px;margin:0';b.textContent=w;b.addEventListener('click',()=>{set(i);paint();});g.appendChild(b);});
+   grids.push([g,get]);box.appendChild(g);};
+  const paint=()=>{pv.textContent=T('nickA')[a]+' '+T('nickN')[n]+' '+anonTag(ID.p);grids.forEach(([g,get])=>[...g.children].forEach((b,i)=>{b.style.outline=i===get()?'3px solid #ffe45c':'none';}));};
+  grid(T('nickA'),()=>a,i=>{a=i;});grid(T('nickN'),()=>n,i=>{n=i;});
+  const sv=document.createElement('button');sv.className='btn xs';sv.textContent='✔ '+T('nickSave');
+  sv.addEventListener('click',()=>{setNick(a,n);sfx.buy();if(backTab){openRank(backTab);return;}show('gp',false);if(curTab==='pSet')buildSet();});box.appendChild(sv);
+  paint();
+ });
+}
+function fetchMyRank(board){
+ return sbRpc('rank_around',{p_game:GAME_SLUG,p_board:board,p_player:ID.p,p_span:5}).then(rows=>{
+  const rs=Array.isArray(rows)?rows:[],me=rs.find(r=>r&&r.is_me===true);if(!me)return null;
+  const my=Number(me.score)||0,up=rs.filter(r=>(Number(r.score)||0)>my).sort((x,y)=>x.score-y.score)[0];
+  const out={rank:Number(me.rank)||0,score:my,gap:up?Number(up.score)-my:null,upRank:up?Number(up.rank)||0:0};
+  if(board==='W'+weekNo())save.lbr={wk:weekNo(),rank:out.rank};
+  return out;
+ }).catch(()=>null);
+}
+function rankBucket(r){return r<=1?'1':r<=3?'2-3':r<=10?'4-10':r<=50?'11-50':'51+';}
+function showRankCard(sub){
+ const rc=$('oRank');if(curStage||NET!=='sb'||!(G.score>0)){show('oRank',false);return;}
+ show('oRank',true);rc.style.visibility='visible';rc.textContent=T('rankWait');const run=G;
+ Promise.resolve(sub).then(()=>fetchMyRank('W'+weekNo())).then(r=>{
+  if(G!==run||state!=='over')return;
+  if(!r||!r.rank){rc.style.visibility='hidden';return;}
+  rc.textContent=r.rank===1?T('rankCard1'):r.gap!=null?T('rankCard').replace('{r}',r.rank).replace('{r2}',r.upRank).replace('{g}',r.gap):T('rankCardN').replace('{r}',r.rank);
+  track('rank_card',{rank_bucket:rankBucket(r.rank)});persist();
+ });
+}
+function nickLabel(s){const p=nickParts(s);return p.a>=0?T('nickA')[p.a]+' '+T('nickN')[p.n]+' '+p.tag:T('player')+' '+p.tag;}
 async function sbClaimLastWeek(){
  const pw=weekNo()-1;if(save.ev.lbc>=pw)return;
  try{
@@ -554,14 +601,34 @@ async function sbClaimLastWeek(){
   persist();
  }catch(e){}
 }
-function sbRank(list){
- list.appendChild(mk('g',T('loading')));
- sbRpc('top_scores',{p_game:GAME_SLUG,p_board:'W'+weekNo(),p_limit:50,p_player:ID.p}).then(rows=>{
-  const rs=Array.isArray(rows)?rows:[];list.innerHTML='';if(!rs.length)list.appendChild(mk('g',T('rankEmpty')));
-  rs.forEach(r=>{const rk=Number(r.rank)||0,np=nickParts(r.nickname),me=r.is_me===true,row=mk('prow');if(me)row.style.background='linear-gradient(#2fb7ff,#1466c8)';
-   row.appendChild(mk('rw',rk>=1&&rk<=3?['🥇','🥈','🥉'][rk-1]:'#'+rk));
-   row.appendChild(mk('g',T('player')+' '+np.tag+(me?' ('+T('me')+')':'')+'\n'+(np.c?(T('c')[np.c]||[''])[0]:'')));
-   row.appendChild(mk('rw',''+(Number(r.score)||0)));list.appendChild(row);});
+/* ranking screen (sb): [this week | all-time] tabs, top 10, then "⋯" and my neighbours when I am further down */
+function sbRankRow(r){const rk=Number(r.rank)||0,np=nickParts(r.nickname),me=r.is_me===true,row=mk('prow rankRow'+(me?' me':''));
+ if(me)row.style.background='linear-gradient(#2fb7ff,#1466c8)';
+ row.appendChild(mk('rw',rk>=1&&rk<=3?['🥇','🥈','🥉'][rk-1]:'#'+rk));
+ row.appendChild(mk('g',nickLabel(r.nickname)+(me?' ('+T('me')+')':'')+'\n'+(np.c?(T('c')[np.c]||[''])[0]:'')));
+ row.appendChild(mk('rw',''+(Number(r.score)||0)));return row;}
+function sbRankScreen(box,tab){
+ track('rank_view',{tab});
+ const tabs=mk('row');[['week',T('rankWeek')],['all',T('rankAll')]].forEach(([k,lb])=>{const b=document.createElement('button');b.className='btn xs rankTab'+(k===tab?'':' gray');b.textContent=lb;b.disabled=k===tab;b.addEventListener('click',()=>openRank(k));tabs.appendChild(b);});box.appendChild(tabs);
+ if(tab==='week')box.appendChild(mk('g',T('ends')+' '+remainTxt()+'\n'+T('rankTbl')));
+ const list=mk('plist');box.appendChild(list);list.appendChild(mk('g',T('loading')));
+ const nb=document.createElement('button');nb.className='btn xs gray nickBtn';nb.style.marginTop='8px';nb.textContent='🏷 '+T('nickEdit')+' · '+nickLabel(myNick());nb.addEventListener('click',()=>{initAudio();openNick(tab);});box.appendChild(nb);
+ const bd=tab==='week'?'W'+weekNo():'ALL';
+ sbRpc('top_scores',{p_game:GAME_SLUG,p_board:bd,p_limit:10,p_player:ID.p}).then(rows=>{
+  const top=Array.isArray(rows)?rows:[];list.innerHTML='';
+  if(!top.length){list.appendChild(mk('g',T(tab==='week'?'rankEmpty':'rankAllEmpty')));return;}
+  top.forEach(r=>list.appendChild(sbRankRow(r)));
+  const meTop=top.find(r=>r&&r.is_me===true);
+  if(meTop){if(tab==='week'){save.lbr={wk:weekNo(),rank:Number(meTop.rank)||0};persist();}return;}
+  if(top.length<10)return;
+  return sbRpc('rank_around',{p_game:GAME_SLUG,p_board:bd,p_player:ID.p,p_span:2}).then(nr=>{
+   const near=(Array.isArray(nr)?nr:[]).filter(r=>(Number(r.rank)||0)>(Number(top[top.length-1].rank)||0)||!top.some(t=>t.nickname===r.nickname&&Number(t.score)===Number(r.score)));
+   const me=near.find(r=>r&&r.is_me===true);if(!me)return;
+   const last=Number(top[top.length-1].rank)||0,first=Number(near[0].rank)||0;
+   if(first>last+1){const gp=mk('g rankGap','⋯');gp.style.textAlign='center';list.appendChild(gp);}
+   near.forEach(r=>list.appendChild(sbRankRow(r)));
+   if(tab==='week'){save.lbr={wk:weekNo(),rank:Number(me.rank)||0};persist();}
+  });
  }).catch(e=>{list.innerHTML='';list.appendChild(mk('g',T(e&&e.code==='net'?'rankOff':'rankErr')));});
 }
 function sbInit(){
@@ -1801,6 +1868,7 @@ function buildSet(){
  row('📳 '+T('vibL'),[[0,T('on')],[1,T('off')]],save.novib?1:0,v=>{save.novib=v;if(!v)vib(40);});
  if(PAY_ON()&&!NATIVE().restore)row('🧪 '+T('testPayL'),[[0,T('off')],[1,T('on')]],save.testpay?1:0,v=>{save.testpay=v;});
  row('🎨 '+T('gfx'),[['auto',T('gfxO')[0]],['high',T('gfxO')[1]],['low',T('gfxO')[2]]],save.gfx||'auto',v=>{save.gfx=v;save.lowfx=v==='low'?1:0;PCAP=save.lowfx?120:240;resize();});
+ {const nb=document.createElement('button');nb.className='btn xs';nb.style.marginTop='8px';nb.textContent='🏷 '+T('nickEdit')+' · '+nickLabel(myNick());nb.addEventListener('click',()=>{initAudio();openNick();});box.appendChild(nb);}
  const rb=document.createElement('button');rb.className='btn xs gray';rb.style.marginTop='8px';rb.textContent=resetArm?'⚠ '+T('reset2'):'🗑 '+T('reset');
  rb.addEventListener('click',()=>{if(!resetArm){resetArm=1;buildSet();setTimeout(()=>{resetArm=0;if(curTab==='pSet')buildSet();},4000);return;}
   resetArm=0;try{localStorage.removeItem(SAVE_KEY);}catch(e){}for(const k in save)delete save[k];Object.assign(save,JSON.parse(SAVE_DEF));normalizeSave();persist();viewId=null;syncMute();setTab('pHome');buildMenu();});
@@ -1808,7 +1876,7 @@ function buildSet(){
  {const pl=document.createElement('a');pl.className='btn xs gray';pl.href='privacy.html';pl.target='_blank';pl.rel='noopener';pl.style.textDecoration='none';pl.textContent='🔒 '+T('privacy');box.appendChild(pl);}
  {const N=NATIVE();if(N&&N.privacyOptions&&N.privacyOptionsRequired&&N.privacyOptionsRequired()){const ab=document.createElement('button');ab.className='btn xs gray';ab.style.marginTop='8px';ab.textContent='📺 '+T('adPrivacy');ab.addEventListener('click',()=>{ab.disabled=true;N.privacyOptions().then(()=>{ab.disabled=false;},()=>{ab.disabled=false;});});box.appendChild(ab);}}
  if(NET==='sb')box.appendChild(mk('g',T('devId')+': '+ID.p.slice(0,8)));
- box.appendChild(mk('g','BLOOPBY v17 ('+BUILD_VER+')'));
+ box.appendChild(mk('g','BLOOPBY v18 ('+BUILD_VER+')'));
 }
 function buildMenu(){
  $('tSub').textContent=T('sub');$('tHow').textContent=T('how');$('play').textContent=T('endless');$('bIap').textContent='💎 '+T('shop')+(!PAY_ON()||save.iap&&save.iap.starter?'':'  ·  🎁 '+T('sku').starter[0]);$('bStage').textContent=T('stage')+' '+Object.keys(save.stg).length+'/'+NST;
@@ -1822,7 +1890,7 @@ function buildMenu(){
  const lv=lvOf(save.xp),nx=60*lv*lv;
  $('tBest').textContent=T('best')+': '+save.best;$('tWallet').textContent='● '+save.pearls;
  $('tLv').textContent='Lv.'+lv+'  ('+save.xp+' / '+nx+' XP)';
- $('bShop').textContent='▲ '+T('up');$('bEv2').textContent='🎉 '+T('ev');$('bRank').textContent='🏆 '+T('rank');$('bStage2').textContent='🗺 '+T('stage');
+ $('bShop').textContent='▲ '+T('up');$('bEv2').textContent='🎉 '+T('ev');{const base='🏆 '+T('rank'),lr=save.lbr;$('bRank').textContent=lr&&lr.wk===weekNo()&&lr.rank>0?T('rankHome').replace('{t}',base).replace('{r}',lr.rank):base;}$('bStage2').textContent='🗺 '+T('stage');
  {const ic=['🏠','🐡','🎉','📚','⚙'];document.querySelectorAll('#tabs button').forEach((b,i)=>{b.innerHTML='<b>'+ic[i]+'</b>'+T('tabs')[i]+'<i></i>';b.classList[b.dataset.t===curTab?'add':'remove']('on');});}$('bMis').textContent=T('mis')+' '+save.daily.m.filter(m=>m.done).length+'/3';
  $('bAtt').textContent=T('att');{const st=aqStored();$('bAq').textContent='🐠 '+T('aq')+(st>=20?' ●'+st:'');$('bAq').className='btn xs'+(st>=20?' dot':'');}{const c=MAPM.filter((m,i)=>save.st.tdep>=m[0]&&save.map.indexOf(i)<0).length;$('bMap').textContent='🗺 '+T('map')+(c?' ('+c+')':'');$('bMap').className='btn xs'+(c?' dot':'');}$('bTre').textContent='🏺 '+T('treasure')+' '+trCount()+'/12';$('bPet').textContent='🥚 '+T('pets')+(save.pet?' ·Lv'+petLv():'');$('bAch').textContent=T('ach');$('bBadge').textContent='🏅 '+T('badges')+' '+save.badges.length;$('bDex').textContent=T('dex')+' '+Object.keys(save.dex).length+'/'+DEX.length;
  if(!viewId||save.owned.indexOf(viewId)>=0)viewId=save.sel;
@@ -2145,11 +2213,12 @@ function openEvents(){
 }
 // anonymous ranking nickname: stable 4-digit tag from FNV-1a hash of the user id (no profile names shown)
 function anonName(id){return T('player')+' '+anonTag(id);}
-function openRank(){
+function openRank(tab){
+ tab=tab==='all'?'all':'week'; // click handlers pass an Event here
+ if(NET==='sb'){openGp(T('rank'),box=>sbRankScreen(box,tab));return;}
  openGp(T('rank'),box=>{
   box.appendChild(mk('g',T('ends')+' '+remainTxt()+'\n'+T('rankTbl')));
   const list=mk('plist');box.appendChild(list);
-  if(NET==='sb'){sbRank(list);return;}
   if(!DB){list.appendChild(mk('g',T('rankNo')));return;}
   list.appendChild(mk('g',T('loading')));
   withTO(DB.collection('lb').where('wk','==','W'+weekNo()).orderBy('s','desc').limit(50).get()).then(sn=>{
@@ -2263,6 +2332,26 @@ ja:{goalT:'次の目標',goalWev:'あと{t}{n}個 → 次の報酬',goalStar:'�
 zh:{goalT:'下一个目标',goalWev:'再收集{n}个{t} → 下一个奖励',goalStar:'再得{n}颗星:不受伤并多收集珍珠',goalBest:'距离最佳纪录还差{n}分',goalPass:'距离通行证下一级还差{n} XP',goalEgg:'再玩{n}局蛋就会孵化'}
 };
 for(const k in LGOAL)Object.assign(L[k],LGOAL[k]);
+const LNICK={
+ko:{nickA:['용감한','반짝이는','씩씩한','행복한','날쌘','신나는','다정한','귀여운','똑똑한','느긋한','명랑한','상냥한','빛나는','든든한','꿈꾸는','졸린','배고픈','수줍은','궁금한','깜찍한','멋진','재빠른','푸른','포근한'],
+ nickN:['복어','해파리','거북이','문어','해마','돌고래','수달','일각고래','불가사리','고래','펭귄','물범','게','새우','가오리','상어','흰동가리','오징어','조개','성게','해달','산호','고등어','정어리']},
+en:{nickA:['Brave','Shiny','Plucky','Happy','Swift','Merry','Kind','Cute','Clever','Mellow','Cheery','Gentle','Bright','Sturdy','Dreamy','Sleepy','Hungry','Shy','Curious','Dainty','Cool','Speedy','Blue','Cozy'],
+ nickN:['Puffer','Jelly','Turtle','Octopus','Seahorse','Dolphin','Otter','Narwhal','Starfish','Whale','Penguin','Seal','Crab','Shrimp','Ray','Shark','Clownfish','Squid','Clam','Urchin','Sea Otter','Coral','Mackerel','Sardine']},
+ja:{nickA:['勇敢な','キラキラ','元気な','ハッピー','すばやい','陽気な','やさしい','かわいい','かしこい','のんびり','朗らかな','親切な','輝く','頼れる','夢見る','ねむい','はらぺこ','照れ屋','好奇心','小粋な','クールな','俊足','青い','ぽかぽか'],
+ nickN:['フグ','クラゲ','カメ','タコ','タツノコ','イルカ','カワウソ','イッカク','ヒトデ','クジラ','ペンギン','アザラシ','カニ','エビ','エイ','サメ','クマノミ','イカ','ハマグリ','ウニ','ラッコ','サンゴ','サバ','イワシ']},
+zh:{nickA:['勇敢的','闪亮的','活泼的','快乐的','敏捷的','欢乐的','亲切的','可爱的','聪明的','悠闲的','开朗的','温柔的','明亮的','可靠的','爱做梦的','困困的','饿饿的','害羞的','好奇的','俏皮的','酷酷的','飞快的','蓝色的','暖暖的'],
+ nickN:['河豚','水母','海龟','章鱼','海马','海豚','水獭','独角鲸','海星','鲸鱼','企鹅','海豹','螃蟹','虾米','鳐鱼','鲨鱼','小丑鱼','鱿鱼','蛤蜊','海胆','海獭','珊瑚','鲭鱼','沙丁鱼']}
+};
+for(const k in LNICK)Object.assign(L[k],LNICK[k]);
+const LNICK2={ko:{nickT:'닉네임',nickSave:'저장',nickEdit:'닉네임 바꾸기'},en:{nickT:'Nickname',nickSave:'Save',nickEdit:'Change nickname'},ja:{nickT:'ニックネーム',nickSave:'保存',nickEdit:'ニックネーム変更'},zh:{nickT:'昵称',nickSave:'保存',nickEdit:'修改昵称'}};
+for(const k in LNICK2)Object.assign(L[k],LNICK2[k]);
+const LRANK={
+ko:{rankWeek:'이번 주',rankAll:'역대 최고',rankAllEmpty:'아직 역대 기록이 없어요. 무한 모드로 첫 기록을 올려 보세요!',rankHome:'{t} · {r}위',rankWait:'🏆 순위 확인 중…',rankCard:'🏆 이번 주 {r}위 · {r2}위까지 {g}점',rankCard1:'🏆 이번 주 1위!',rankCardN:'🏆 이번 주 {r}위'},
+en:{rankWeek:'This week',rankAll:'All-time',rankAllEmpty:'No all-time scores yet. Set the first one in Endless!',rankHome:'{t} · #{r}',rankWait:'🏆 Checking rank…',rankCard:'🏆 #{r} this week · {g} to #{r2}',rankCard1:'🏆 #1 this week!',rankCardN:'🏆 #{r} this week'},
+ja:{rankWeek:'今週',rankAll:'歴代ベスト',rankAllEmpty:'歴代記録はまだありません。エンドレスで最初の記録を!',rankHome:'{t} · {r}位',rankWait:'🏆 順位を確認中…',rankCard:'🏆 今週{r}位 · {r2}位まで{g}点',rankCard1:'🏆 今週1位!',rankCardN:'🏆 今週{r}位'},
+zh:{rankWeek:'本周',rankAll:'历史最佳',rankAllEmpty:'还没有历史纪录。去无尽模式创造第一个纪录吧!',rankHome:'{t} · 第{r}名',rankWait:'🏆 正在查询排名…',rankCard:'🏆 本周第{r}名 · 距第{r2}名{g}分',rankCard1:'🏆 本周第1名!',rankCardN:'🏆 本周第{r}名'}
+};
+for(const k in LRANK)Object.assign(L[k],LRANK[k]);
 const LAPP={ // app build only (shown when the native bridge provides restore / ad privacy options)
 ko:{restore:'구매 복원',restored:'구매를 복원했어요',restoreNone:'복원할 구매가 없어요',adPrivacy:'광고 개인정보 설정'},
 en:{restore:'Restore Purchases',restored:'Purchases restored',restoreNone:'No purchases to restore',adPrivacy:'Ad Privacy Settings'},
@@ -2342,7 +2431,7 @@ function showOver(){
  state='over';show('skill',false);pops=[];if(G.tut>=3&&!save.tut)save.tut=1;
  save.pearls+=G.runPearls;const earned=G.runPearls;G.runPearls=0;
  const wb=(G.wkend?earned:0)+(setDone(0)?Math.floor(earned*.05):0);save.pearls+=wb;const dep=Math.floor(G.dist/12);save.st.tdep+=dep;const shG=G.runShells;save.ev.shells+=shG;G.runShells=0;const tkG=wevPayRun();
- if(!curStage)lbSubmit(G.score);
+ {const sub=!curStage?lbSubmit(G.score):null;showRankCard(sub);}
  track('round_end',{mode:curStage?'stage':'endless',stage:curStage,score:G.score,depth:dep,sec:Math.round((Date.now()-runT0)/1000),char:save.sel});if(curStage&&G.cleared)track('stage_clear',{stage:curStage,stars:G.stars});
  const nb=!curStage&&G.score>save.best;if(nb)save.best=G.score;
  for(const k in save.eg)if(k!==save.sel)save.eg[k].runs++;
@@ -2391,6 +2480,7 @@ $('gpX').addEventListener('click',()=>{if(spinning)return;show('gp',false);build
 $('bEv').addEventListener('click',()=>{initAudio();openEvents();});
 $('bEv2').addEventListener('click',()=>{initAudio();openEvents();});
 $('bRank').addEventListener('click',()=>{initAudio();openRank();});
+$('oRank').addEventListener('click',()=>{if($('oRank').style.visibility==='hidden')return;initAudio();openRank('week');});
 $('bStage2').addEventListener('click',()=>{initAudio();openStage();});
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{initAudio();sfx.pass();setTab(b.dataset.t);if(b.dataset.t==='pChar')buildMenu();}));
 $('bPet').addEventListener('click',()=>{initAudio();openPets();});
@@ -2449,7 +2539,7 @@ $('misX').addEventListener('click',()=>show('mis',false));
 const fontReady=applyFont();resize();setTab('pHome');buildMenu();syncMute();
 initNet();
 fontReady.then(()=>requestAnimationFrame(frame)); // canvas text waits for Pretendard (2.5s timeout fallback)
-window.__t={nextGoals,openBadges,wevAdd,wevClaim,wevEnsure,wevNext,get wheelRot(){return wheelRot;},anonName,openShop,iapGrant,Ads,openProb,setTab,buildSet,openHatch,openGrow,grOf,eggProg,giveChar,surprise,openChest,startBonus,openMap,openTre,openAq,aqStored,mapClaim,openPets,bossHit,get boss(){return G?G.boss:null;},startEvent,endEvent,get ev(){return G?G.ev:null;},openPass,addSP,tutStep,get tut(){return G?G.tut:0;},openEvents,openSpin,openRank,openStage,get spinning(){return spinning;},get stage(){return curStage;},useSkill,openAtt,openAch,openDex,CHIDS,cy:gateCy,PATS,release,get held(){return held;},save,buildShop,buildMis,get G(){return G;},get P(){return P;},get state(){return state;},startGame,update,render,tap,revive,showOver,goHome,frame};
+window.__t={fetchMyRank,rankBucket,nickState,myNick,setNick,openNick,nickCode,nickParts,nickLabel,nextGoals,openBadges,wevAdd,wevClaim,wevEnsure,wevNext,get wheelRot(){return wheelRot;},anonName,openShop,iapGrant,Ads,openProb,setTab,buildSet,openHatch,openGrow,grOf,eggProg,giveChar,surprise,openChest,startBonus,openMap,openTre,openAq,aqStored,mapClaim,openPets,bossHit,get boss(){return G?G.boss:null;},startEvent,endEvent,get ev(){return G?G.ev:null;},openPass,addSP,tutStep,get tut(){return G?G.tut:0;},openEvents,openSpin,openRank,openStage,get spinning(){return spinning;},get stage(){return curStage;},useSkill,openAtt,openAch,openDex,CHIDS,cy:gateCy,PATS,release,get held(){return held;},save,buildShop,buildMis,get G(){return G;},get P(){return P;},get state(){return state;},startGame,update,render,tap,revive,showOver,goHome,frame};
 </script>
 </body>
 </html>
