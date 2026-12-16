@@ -2291,7 +2291,7 @@ function openShop(msg){
  openGp('💎 '+T('shop'),box=>{
   if(msg&&msg[0]==='?'){const id=msg.slice(1),r=mk('prow');r.appendChild(mk('g',T('testPay')+'\n'+T('sku')[id][0]));const b=document.createElement('button');b.textContent=T('confirm');b.addEventListener('click',()=>{iapGrant(id);sfx.fever();openShop(T('bought'));});r.appendChild(b);box.appendChild(r);}
   else if(msg)box.appendChild(mk('g',msg));
-  if(!PAY_ON())box.appendChild(mk('g',T('webShop')));
+  if(!PAY_ON()){if(document.documentElement.dataset.plat!=='onestore')box.appendChild(mk('g',T('webShop')));} // ONE store web build has no purchases; don't point to 'the app' inside an app
   else SKUS.forEach(q=>{const id=q[0],own=(id==='starter'&&save.iap&&save.iap.starter)||(id==='noads'&&save.iap&&save.iap.noads)||(id==='pass'&&save.sp.prem);
    const r=mk('prow');if(id==='starter')r.style.background='linear-gradient(rgba(255,180,60,.55),rgba(200,90,20,.55))';
    const g=mk('g',T('sku')[id][0]);const sm=document.createElement('small');sm.textContent=T('sku')[id][1];g.appendChild(sm);r.appendChild(g);
