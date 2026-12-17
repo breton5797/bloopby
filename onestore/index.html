@@ -203,7 +203,7 @@ const SHARE_URL='https://breton5797.github.io/bloopby/'; // official web distrib
 /* studio Supabase (project "norion") — anon key is public by design: RLS + security-definer RPCs guard every write. Never ship a service key. */
 const SB_URL='https://xmezntcsftzqqaghoaoz.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhtZXpudGNzZnR6cXFhZ2hvYW96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4MzA2NjYsImV4cCI6MjEwOTQwNjY2Nn0.QlRMb5TdDxX9RKue0LcE01cwUSv4iLXtWPQELZvOF_8';
-const GAME_SLUG='bloopby',BUILD_VER='1.2.0';
+const GAME_SLUG='bloopby',BUILD_VER='1.2.1';
 
 /* ---------- save ---------- */
 const SAVE_KEY='bloopby_v1';
@@ -724,9 +724,6 @@ function initAudio(){
   AC=new (window.AudioContext||window.webkitAudioContext)();
   master=AC.createGain();master.gain.value=save.mute?0:.5;master.connect(AC.destination);
   sfxBus=AC.createGain();sfxBus.gain.value=save.nosfx?0:1;sfxBus.connect(master);musBus=AC.createGain();musBus.gain.value=save.nobgm?0:1;musBus.connect(master);
-  const g=AC.createGain();g.gain.value=.05;g.connect(musBus);
-  [55,82.4,110.3].forEach((f,i)=>{const o=AC.createOscillator();o.type=i===2?'triangle':'sine';o.frequency.value=f;o.connect(g);o.start();});
-  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.13;lg.gain.value=.03;lfo.connect(lg);lg.connect(g.gain);lfo.start();
  }catch(e){AC=null;}
 }
 function tone(f,d,type,v,f2,delay,bus){
@@ -1878,7 +1875,7 @@ function buildSet(){
  {const pl=document.createElement('a');pl.className='btn xs gray';pl.href='privacy.html';pl.target='_blank';pl.rel='noopener';pl.style.textDecoration='none';pl.textContent='🔒 '+T('privacy');box.appendChild(pl);}
  {const N=NATIVE();if(N&&N.privacyOptions&&N.privacyOptionsRequired&&N.privacyOptionsRequired()){const ab=document.createElement('button');ab.className='btn xs gray';ab.style.marginTop='8px';ab.textContent='📺 '+T('adPrivacy');ab.addEventListener('click',()=>{ab.disabled=true;N.privacyOptions().then(()=>{ab.disabled=false;},()=>{ab.disabled=false;});});box.appendChild(ab);}}
  if(NET==='sb')box.appendChild(mk('g',T('devId')+': '+ID.p.slice(0,8)));
- box.appendChild(mk('g','BLOOPBY v18 ('+BUILD_VER+')'));
+ box.appendChild(mk('g','BLOOPBY v19 ('+BUILD_VER+')'));
 }
 function buildMenu(){
  $('tSub').textContent=T('sub');$('tHow').textContent=T('how');$('play').textContent=T('endless');$('bIap').textContent='💎 '+T('shop')+(!PAY_ON()||save.iap&&save.iap.starter?'':'  ·  🎁 '+T('sku').starter[0]);$('bStage').textContent=T('stage')+' '+Object.keys(save.stg).length+'/'+NST;
